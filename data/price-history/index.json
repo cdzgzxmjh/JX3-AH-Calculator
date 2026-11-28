@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "timezone": "Asia/Shanghai",
-  "updatedAt": "2026-11-29T05:07:34+08:00",
+  "updatedAt": "2026-11-29T06:07:38+08:00",
   "catalogVersion": "v3.9-medicine",
   "itemCount": 1117,
   "servers": [
@@ -216,13 +216,13 @@
     {
       "date": "2026-11-29",
       "file": "days/2026-11-29.json",
-      "points": 7,
+      "points": 8,
       "baseAt": "2026-11-29T00:07:35+08:00",
-      "lastAt": "2026-11-29T05:07:34+08:00",
+      "lastAt": "2026-11-29T06:07:38+08:00",
       "catalogVersion": "v3.9-medicine",
       "itemCount": 1117,
       "compacted": false,
-      "bytes": 246338
+      "bytes": 250225
     }
   ]
 }
