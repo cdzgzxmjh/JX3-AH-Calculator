@@ -333,7 +333,3 @@ update JX3BOX prices
 ## 2026-11-27 · 945e857
 
 新增深度分析与修复移动端排行图字号
-
-## 2026-11-27 · 9a0ea2d
-
-update JX3BOX prices
