@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "timezone": "Asia/Shanghai",
-  "generatedAt": "2026-11-29T13:07:48+08:00",
-  "sourceUpdatedAt": "2026-11-29T13:07:48+08:00",
+  "generatedAt": "2026-11-29T14:08:00+08:00",
+  "sourceUpdatedAt": "2026-11-29T14:08:00+08:00",
   "catalogVersion": "v3.9-medicine",
   "itemCount": 1117,
   "maxDays": 7,
@@ -162,12 +162,12 @@
     },
     {
       "date": "2026-11-29",
-      "points": 15,
+      "points": 16,
       "baseAt": "2026-11-29T00:07:35+08:00",
-      "lastAt": "2026-11-29T13:07:48+08:00",
-      "hash": "8904f76480aa68fe",
-      "bytes": 298793,
-      "serverBytes": 46715,
+      "lastAt": "2026-11-29T14:08:00+08:00",
+      "hash": "57e6eb91fa11a9cb",
+      "bytes": 315600,
+      "serverBytes": 48926,
       "dayFile": "days/2026-11-29.json",
       "serverFile": "servers/{server}/2026-11-29.json"
     }
