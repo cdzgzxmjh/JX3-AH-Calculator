@@ -325,7 +325,3 @@ update JX3BOX prices
 ## 2026-11-27 · aa83342
 
 降低移动端物价分析页面渲染开销
-
-## 2026-11-27 · a0f5fa5
-
-update JX3BOX prices
