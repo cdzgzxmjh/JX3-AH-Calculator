@@ -305,7 +305,3 @@ update JX3BOX prices
 ## 2026-11-27 · 97a4e7b
 
 update JX3BOX prices
-
-## 2026-11-27 · 0996b66
-
-增加悬浮用户反馈入口并提交 GitHub Issue
