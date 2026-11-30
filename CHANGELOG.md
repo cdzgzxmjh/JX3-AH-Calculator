@@ -2,6 +2,10 @@
 
 由 GitHub Actions 根据最近 200 条提交自动维护；日期使用北京时间。价格更新也记录在此。
 
+## 2026-11-30 · df3443f
+
+update JX3BOX prices
+
 ## 2026-11-30 · 0d005f3
 
 update JX3BOX prices
@@ -297,7 +301,3 @@ update JX3BOX prices
 ## 2026-11-27 · f491b9e
 
 缺少 Cloudflare token 时跳过 Worker 部署
-
-## 2026-11-27 · a77dc60
-
-自动提交 GitHub Issue 并附带环境信息
