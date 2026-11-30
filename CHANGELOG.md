@@ -293,7 +293,3 @@ update JX3BOX prices
 ## 2026-11-27 · a5969ab
 
 直接通过 Issues API 创建反馈
-
-## 2026-11-27 · 5db9287
-
-直接创建 Issue 兜底并返回诊断信息
