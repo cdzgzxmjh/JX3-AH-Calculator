@@ -321,7 +321,3 @@ update JX3BOX prices
 ## 2026-11-27 · 7c4e1b8
 
 update JX3BOX prices
-
-## 2026-11-27 · 0aa1d98
-
-update JX3BOX prices
