@@ -2,6 +2,10 @@
 
 由 GitHub Actions 根据最近 200 条提交自动维护；日期使用北京时间。价格更新也记录在此。
 
+## 2026-12-01 · ae64c70
+
+update JX3BOX prices
+
 ## 2026-12-01 · afacd51
 
 release: 固定价管理与突破页价格口径
@@ -449,13 +453,5 @@ update JX3BOX prices
 update JX3BOX prices
 
 ## 2026-11-29 · c987de6
-
-update JX3BOX prices
-
-## 2026-11-29 · ee93135
-
-update JX3BOX prices
-
-## 2026-11-29 · 17bd8f5
 
 update JX3BOX prices
