@@ -37,13 +37,19 @@
     return (ACCESS.items && ACCESS.items[itemId]) || null;
   }
 
-  function vendorPrice(point, itemId) {
+  function vendorInfo(point, itemId) {
     const a = accessOf(itemId);
-    if (!a || (a.t !== 'vendor' && !a.v)) return null;
+    if (!a || (a.t !== 'vendor' && !a.v) || a.c === 'token') return null;
     const catalog = point && point.catalog ? Number(point.catalog[itemId]) : 0;
     const item = itemById[itemId];
-    const price = catalog > 0 ? catalog : Number(item && item.base) || 0;
-    return price > 0 ? price : null;
+    const fixed = Number(item && item.shopPrice);
+    const price = fixed > 0 ? fixed : (catalog > 0 ? catalog : Number(item && item.base) || 0);
+    return price > 0 ? { value: price, source: a.s || '主城商店' } : null;
+  }
+
+  function vendorPrice(point, itemId) {
+    const v = vendorInfo(point, itemId);
+    return v ? v.value : null;
   }
 
   function taxRate(value) {
@@ -58,20 +64,21 @@
   }
 
   function build(itemId, point, qty, stack) {
+    // 商店可购物品优先使用商店固定价，不被本服拍卖报价覆盖。
+    const vendor = vendorInfo(point, itemId);
+    if (vendor) {
+      return {
+        ok: true, itemId: itemId, qty: qty, quote: vendor.value, purchase: true, vendor: true,
+        vendorSource: vendor.source, cost: vendor.value * qty, energy: 0, selfCraft: false,
+        chain: [{ itemId: itemId, qty: qty, quote: vendor.value, path: '商店', energy: 0, vendorSource: vendor.source }]
+      };
+    }
     const market = quote(point, itemId);
     if (market != null) {
       return {
         ok: true, itemId: itemId, qty: qty, quote: market, purchase: true,
         cost: market * qty, energy: 0, selfCraft: false,
         chain: [{ itemId: itemId, qty: qty, quote: market, path: '购买', energy: 0 }]
-      };
-    }
-    const vendor = vendorPrice(point, itemId);
-    if (vendor != null) {
-      return {
-        ok: true, itemId: itemId, qty: qty, quote: vendor, purchase: true, vendor: true,
-        cost: vendor * qty, energy: 0, selfCraft: false,
-        chain: [{ itemId: itemId, qty: qty, quote: vendor, path: '商店', energy: 0 }]
       };
     }
     const recipe = recipeFor(itemId);
@@ -217,6 +224,7 @@
     season: season,
     taxRate: taxRate,
     quote: quote,
+    vendorInfo: vendorInfo,
     vendorPrice: vendorPrice,
     accessOf: accessOf,
     recipeFor: recipeFor,

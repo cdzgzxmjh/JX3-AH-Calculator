@@ -131,6 +131,27 @@
   /* ------------------------------------------------------------------ */
   /* 状态                                                               */
   /* ------------------------------------------------------------------ */
+  // 默认固定价：配方里金币商店可购的材料，首次使用时写入本机固定价表。
+  // 之后行情更新只改 base/serverPrices，不会覆盖这份用户数据。
+  function defaultFixedPrices() {
+    const out = {};
+    const A = window.JX3Access;
+    if (!A || !A.items) return out;
+    const used = Object.create(null);
+    (DATA.recipes || []).forEach(function (r) {
+      if (r.kind !== 'craft') return;
+      (r.materials || []).forEach(function (m) { if (m && m.item) used[m.item] = true; });
+    });
+    Object.keys(used).forEach(function (id) {
+      const a = A.items[id];
+      if (!a || a.c !== 'gold') return;
+      const item = CANON[id];
+      const v = Number(item && (item.shopPrice != null ? item.shopPrice : item.base));
+      if (v > 0) out[id] = { v: U.round(v, 2), source: a.s || '主城商店', default: true };
+    });
+    return out;
+  }
+
   function seedState() {
     return {
       schema: 4,
@@ -140,6 +161,7 @@
       items: U.clone(DATA.items),
       recipes: U.clone(DATA.recipes),
       prices: {},
+      fixedPrices: defaultFixedPrices(),
       settings: {
         energyBudget: 3000,
         gatherEnergy: 40,
@@ -229,6 +251,25 @@
           materials: (r.materials || []).filter(function (m) { return m && m.item && Number(m.qty) > 0; })
         });
       }).filter(function (r) { return r.outputs.length > 0; });
+      // 固定价是用户数据：只清理非法项，不因行情/目录升级重新写回默认值。
+      if (!state.fixedPrices || typeof state.fixedPrices !== 'object') {
+        state.fixedPrices = defaultFixedPrices();
+      } else {
+        const cleanFixed = {};
+        Object.keys(state.fixedPrices).forEach(function (id) {
+          const f = state.fixedPrices[id];
+          const v = Number(f && f.v);
+          if (!(v > 0)) return;
+          if (!CANON[id] && !(state.items || []).some(function (i) { return i.id === id; })) return;
+          cleanFixed[id] = {
+            v: U.round(v, 2),
+            source: String((f && f.source) || '手动'),
+            default: !!(f && f.default),
+            updatedAt: Number(f && f.updatedAt) || Date.now()
+          };
+        });
+        state.fixedPrices = cleanFixed;
+      }
       return state;
     },
 
@@ -300,6 +341,70 @@
       return U.round(canonical.base * jitter * skillFactor, 2);
     },
 
+    /* ---- 固定价：与行情分离，行情更新不覆盖 -------------------------- */
+    fixedPrice: function (itemId) {
+      const f = this.state && this.state.fixedPrices ? this.state.fixedPrices[itemId] : null;
+      const v = Number(f && f.v);
+      if (!(v > 0)) return null;
+      return {
+        v: v, source: String(f.source || '固定'), default: !!f.default,
+        updatedAt: Number(f.updatedAt) || 0
+      };
+    },
+
+    priceForCalc: function (serverId, itemId) {
+      const f = this.fixedPrice(itemId);
+      if (f) {
+        return {
+          v: f.v, t: f.updatedAt || seedTimestamp(), user: false, seed: false,
+          missing: false, fixed: true, fixedSource: f.source, quote: false
+        };
+      }
+      return this.price(serverId, itemId);
+    },
+
+    setFixedPrice: function (itemId, value, source) {
+      const item = itemOf(itemId);
+      const n = Number(value);
+      if (!item || !Number.isFinite(n) || !(n > 0)) return false;
+      if (!this.state.fixedPrices) this.state.fixedPrices = {};
+      this.state.fixedPrices[itemId] = {
+        v: U.round(n, 2),
+        source: source || '手动',
+        default: false,
+        updatedAt: Date.now()
+      };
+      this.save();
+      return true;
+    },
+
+    removeFixedPrice: function (itemId) {
+      if (!this.state.fixedPrices || !this.state.fixedPrices[itemId]) return false;
+      delete this.state.fixedPrices[itemId];
+      this.save();
+      return true;
+    },
+
+    toggleFixedPrice: function (itemId, enabled) {
+      if (!enabled) return this.removeFixedPrice(itemId);
+      if (this.fixedPrice(itemId)) return true;
+      const item = itemOf(itemId);
+      const shop = shopPriceOf(itemId);
+      const calc = this.price(this.state.serverId, itemId);
+      const v = (shop && shop.value) || (calc && calc.v) || (item && item.base) || 0;
+      return this.setFixedPrice(itemId, v, shop ? (shop.source || '商店') : '手动');
+    },
+
+    resetFixedPrices: function () {
+      this.state.fixedPrices = defaultFixedPrices();
+      this.save();
+      return this.state.fixedPrices;
+    },
+
+    isFixed: function (itemId) {
+      return !!this.fixedPrice(itemId);
+    },
+
     price: function (serverId, itemId) {
       serverId = serverId || this.state.serverId;
       const item = itemOf(itemId);
@@ -322,6 +427,20 @@
     setPrice: function (serverId, itemId, value, opts) {
       const item = itemOf(itemId);
       if (!item) return false;
+      // 固定价物品的手动校正写回固定价表，而不是本服行情价。
+      if (this.fixedPrice(itemId)) {
+        if (value === '' || value === null || value === undefined) return this.removeFixedPrice(itemId);
+        const oldFixed = this.fixedPrice(itemId);
+        const ok = this.setFixedPrice(itemId, value, '手动');
+        if (!ok) return false;
+        if (!opts || !opts.silent) {
+          const n = Number(value);
+          if (Math.abs(oldFixed.v - n) > 0.0001) {
+            this.log('校准固定价 · ' + item.name + ' → ' + U.fmt(n) + ' 金');
+          }
+        }
+        return true;
+      }
       if (!this.state.prices[serverId]) this.state.prices[serverId] = {};
       if (value === '' || value === null || value === undefined) {
         delete this.state.prices[serverId][itemId];
@@ -342,6 +461,10 @@
     },
 
     clearPrice: function (serverId, itemId) {
+      if (this.fixedPrice(itemId)) {
+        this.removeFixedPrice(itemId);
+        return;
+      }
       if (this.state.prices[serverId]) {
         delete this.state.prices[serverId][itemId];
         this.save();
@@ -499,7 +622,7 @@
         if (!id) { result.unmatched.push(name); return; }
         const n = Number(String(value).replace(/[^\d.-]/g, ''));
         if (!Number.isFinite(n) || n < 0) { result.invalid.push(line); return; }
-        Store.state.prices[serverId][id] = { v: U.round(n, 2), t: Date.now() };
+        if (!Store.setPrice(serverId, id, n, { silent: true })) { result.invalid.push(line); return; }
         result.applied++;
       });
       if (result.applied > 0) {
@@ -517,14 +640,51 @@
   /* ------------------------------------------------------------------ */
   /* 计算                                                               */
   /* ------------------------------------------------------------------ */
+  function accessOf(itemId) {
+    const A = window.JX3Access;
+    return A && A.items ? (A.items[itemId] || null) : null;
+  }
+
+  // 商店固定价：物品被标记为商店可购时，优先使用数据里的 shopPrice；
+  // 没有单独商店价时回退目录基准价 base（项目既有口径）。
+  function shopPriceOf(itemId) {
+    const a = accessOf(itemId);
+    if (!a || (a.t !== 'vendor' && !a.v) || a.c === 'token') return null;
+    const item = CANON[itemId] || itemOf(itemId);
+    if (!item) return null;
+    const p = Number(item.shopPrice != null ? item.shopPrice : item.base);
+    if (!(p > 0)) return null;
+    return { value: p, source: a.s || '主城商店', access: a };
+  }
+
   const Calc = {
+    accessOf: accessOf,
+    shopPrice: shopPriceOf,
     unitCost: function (itemId, opts, stack) {
       const serverId = opts.serverId || Store.state.serverId;
       const market = Store.price(serverId, itemId);
-      const base = {
+      const fixed = Store.fixedPrice(itemId);
+      if (fixed) {
+        return {
+          value: fixed.v, market: market.v, source: 'fixed', recipeId: null,
+          missing: false, seed: false, fixed: true, fixedSource: fixed.source
+        };
+      }
+      const marketBase = {
         value: market.v, market: market.v, source: 'market', recipeId: null,
-        missing: !(market.v > 0), seed: market.seed
+        missing: !(market.v > 0), seed: market.seed, manual: !!market.user
       };
+      const shop = shopPriceOf(itemId);
+      // 商店可购：默认优先商店固定价；「取最低」口径下再和本服行情比低。
+      // 手动校准价优先，不被商店价覆盖。
+      let base = marketBase;
+      if (shop && !market.user && (opts.basis !== 'min' || shop.value <= market.v || !(market.v > 0))) {
+        base = {
+          value: shop.value, market: market.v, source: 'vendor', recipeId: null,
+          missing: false, seed: false, vendor: true, vendorSource: shop.source,
+          shop: shop.value, manual: false
+        };
+      }
       if (opts.basis !== 'min' || !Store.state) return base;
       stack = stack || [];
       if (stack.indexOf(itemId) !== -1) return base;
@@ -547,7 +707,7 @@
           };
         }
       });
-      if (best && (market.v <= 0 || best.value < market.v - 1e-9)) return best;
+      if (best && (base.value <= 0 || best.value < base.value - 1e-9)) return best;
       return base;
     },
 
@@ -559,6 +719,7 @@
       if (recipe.kind !== 'gather') {
         (recipe.materials || []).forEach(function (m) {
           const item = itemOf(m.item);
+          const access = accessOf(m.item);
           const uc = Calc.unitCost(m.item, opts, stack);
           const sub = uc.value * m.qty;
           materialCost += sub;
@@ -567,7 +728,11 @@
             itemId: m.item, name: item ? item.name : m.item, qty: m.qty,
             unit: uc.value, sub: sub, market: uc.market,
             source: uc.source, recipeId: uc.recipeId,
-            missing: uc.missing, seed: uc.seed
+            missing: uc.missing, seed: uc.seed,
+            vendor: !!uc.vendor, vendorSource: uc.vendorSource || null,
+            token: !!(access && access.c === 'token'),
+            fixed: !!uc.fixed, fixedSource: uc.fixedSource || null,
+            shop: uc.shop != null ? uc.shop : null, manual: !!uc.manual
           });
         });
       }
@@ -579,7 +744,7 @@
       let missingOutputs = 0;
       (recipe.outputs || []).forEach(function (o) {
         const item = itemOf(o.item);
-        const p = Store.price(serverId, o.item);
+        const p = Store.priceForCalc(serverId, o.item);
         const chance = o.chance == null ? 1 : Math.max(0, Math.min(1, Number(o.chance)));
         const expectedQty = o.qty * chance;
         const sub = p.v * expectedQty;
@@ -589,7 +754,8 @@
           itemId: o.item, name: item ? item.name : o.item, qty: o.qty,
           chance: chance, expectedQty: U.round(expectedQty, 4),
           qtyMin: o.qtyMin, qtyMax: o.qtyMax,
-          unit: p.v, sub: sub, missing: p.missing, seed: p.seed
+          unit: p.v, sub: sub, missing: p.missing, seed: p.seed,
+          fixed: !!p.fixed, fixedSource: p.fixedSource || null
         });
       });
 

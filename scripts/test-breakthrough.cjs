@@ -21,12 +21,12 @@ function fixture() {
     { i: 4, s: 'duanzao', n: '低档省金币配方', l: 1, x: 250, e: 10, m: [[0, 1]], o: [[1, 2, 2, 1]] },
     { i: 5, s: 'duanzao', n: '高档省金币配方', l: 1, x: 50, e: 10, m: [[0, 1]], o: [[1, 180 / 19, 180 / 19, 1]] }
   ], gates: { duanzao: [30, 35, 40, 45].map(l => ({ l, n: '晋秩', r: [[2, 1]] })) }, prices: { test: [99, 99, 99] } };
-  const state = { serverId: 'test', settings: { basis: 'market', taxRate: .05 }, prices: { [named[0].id]: 999 } };
-  return { cat, bt, model: createModel(bt, cat, () => state) };
+  const state = { serverId: 'test', settings: { basis: 'market', taxRate: .05 }, prices: {} };
+  return { cat, bt, state, model: createModel(bt, cat, () => state) };
 }
 {
   const { model } = fixture();
-  assert.equal(model.priceOfIndex(0).v, 5, 'script quote precedes user/base/snapshot prices');
+  assert.equal(model.priceOfIndex(0).v, 5, 'script quote is used when the user has not set a price');
   // 金币最优不再分三档：任一 mode 都在全部可用配方里取净花费最少的路线
   const gold = model.analyze('duanzao', 'gold', 'mid');
   const goldLow = model.analyze('duanzao', 'gold', 'low');
@@ -92,6 +92,31 @@ function fixture() {
   assert.equal(gate.items[0].craft, 5, 'self-craft cost remains available as a reference');
   assert.equal(gate.items[0].missing, true, 'unpriced task materials must still be called out under the min-cost basis');
   assert.equal(gate.cost, null);
+}
+{
+  // 用户价格：固定价 > 手动校准价 > 本服脚本报价；固定价不被「取最低」的自制成本顶掉。
+  const items = [0, 1, 2].map(i => ({ n: named[i].name, k: mapping[named[i].name] }));
+  const cat = { meta: {}, items: named, skills: [{ id: 'duanzao', name: '锻造', type: 'craft' }], serverPrices: { test: { [named[0].id]: 5, [named[1].id]: 10, [named[2].id]: 7 } } };
+  const bt = { meta: { levelCap: 50, expModel: { base: 500, step: 25 } }, items, recipes: [
+    { i: 1, s: 'duanzao', n: '消耗材料', l: 1, x: 1, e: 10, m: [[0, 2]], o: [[1, 1, 1, 1]] },
+    // 自制材料的配方挂在别的技艺下，只用来验证「取最低」口径
+    { i: 2, s: 'shennong', n: '自制材料', l: 1, x: 1, e: 10, m: [[2, 1]], o: [[0, 1, 1, 1]] }
+  ], gates: { duanzao: [] }, prices: { test: [] } };
+  const state = { serverId: 'test', settings: { basis: 'market', taxRate: .05 }, prices: { test: { [named[0].id]: 9 } } };
+  const manual = createModel(bt, cat, () => state);
+  assert.equal(manual.priceOfIndex(0).v, 9, 'manual price overrides the script quote');
+  assert.equal(manual.priceOfIndex(0).src, 'manual');
+  assert.equal(manual.priceOfIndex(2).v, 7, 'items without a user price keep the script quote');
+  state.fixedPrices = { [named[0].id]: { v: 20, source: '手动' } };
+  const fixed = createModel(bt, cat, () => state);
+  assert.equal(fixed.priceOfIndex(0).v, 20, 'fixed price overrides the manual price');
+  assert.equal(fixed.priceOfIndex(0).src, 'fixed');
+  state.settings.basis = 'min';
+  const fixedMin = createModel(bt, cat, () => state).analyze('duanzao', 'gold');
+  near(fixedMin.levels[0].econ.mats[0].unit, 20, 'a fixed price is never replaced by a cheaper self-craft');
+  delete state.fixedPrices;
+  const manualMin = createModel(bt, cat, () => state).analyze('duanzao', 'gold');
+  near(manualMin.levels[0].econ.mats[0].unit, 7, 'the min basis still compares self-craft for manual prices');
 }
 {
   const { model, bt } = fixture();

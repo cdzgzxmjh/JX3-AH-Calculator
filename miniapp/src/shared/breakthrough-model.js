@@ -52,9 +52,32 @@ function createBreakthrough(BT, catalog, getState) {
   const skillMeta = function (id) { return (catalog.skills || []).find(function (s) { return s.id === id; }) || { id: id, name: id }; };
   const chanceOf = function (v) { return v == null ? 1 : Math.max(0, Math.min(1, num(v))); };
   const quantity = function (o, mode) { return (mode === 'low' ? o[1] : mode === 'high' ? o[2] : (o[1] + o[2]) / 2) * chanceOf(o[3]); };
+  // 用户价格：固定价（用户明确「固定」）> 手动校准价 > 本服脚本报价 > 突破快照。
+  // 与核心 Store.priceForCalc 口径一致，避免同一物品在突破页与行情页取价不同。
+  // 固定价表存 {v,source,updatedAt}，手动价存 {v,t}；兼容直接存数字的旧状态。
+  function priceValue(raw) {
+    if (raw == null) return 0;
+    const v = Number(typeof raw === 'object' ? raw.v : raw);
+    return v > 0 ? v : 0;
+  }
+  function userPriceOfItem(itemId, serverId) {
+    const state = getState && getState();
+    if (!state || !itemId) return null;
+    serverId = serverId || state.serverId;
+    const fixed = state.fixedPrices && state.fixedPrices[itemId];
+    const fixedV = priceValue(fixed);
+    if (fixedV > 0) return { v: fixedV, src: 'fixed', fixed: true, at: Number(fixed.updatedAt) || null };
+    const bucket = state.prices && state.prices[serverId];
+    const manual = bucket && bucket[itemId];
+    const manualV = priceValue(manual);
+    if (manualV > 0) return { v: manualV, src: 'manual', fixed: false, at: Number(manual.t) || null };
+    return null;
+  }
   function priceOfIndex(idx, serverId) {
     serverId = serverId || getState().serverId;
     const canon = byName[itemOf(idx).n];
+    const user = canon && userPriceOfItem(canon.id, serverId);
+    if (user) return user;
     const primary = catalog.serverPrices && catalog.serverPrices[serverId];
     const v = canon && primary && primary[canon.id];
     // 同名道具可能属于不同物品表；目录脚本使用的 key 必须与突破道具一致。
@@ -64,6 +87,9 @@ function createBreakthrough(BT, catalog, getState) {
     return { v: null, src: 'missing', at: null };
   }
   function gatherPrice(id, serverId) {
+    // 采集产出的道具 id 即目录 id，用户价格直接命中，不走突破报价表。
+    const user = userPriceOfItem(id, serverId);
+    if (user) return user;
     const it = byId[id];
     const idx = it && indexByName[it.name];
     if (idx != null) {
@@ -79,8 +105,9 @@ function createBreakthrough(BT, catalog, getState) {
     function cost(idx, stack) {
       if (memo[idx]) return memo[idx];
       const p = priceOfIndex(idx, serverId);
-      const base = { v: p.v, market: p.v, src: p.src, missing: p.v == null, recipe: null };
-      if (basis !== 'min' || stack.indexOf(idx) !== -1) return base;
+      const base = { v: p.v, market: p.v, src: p.src, missing: p.v == null, recipe: null, fixed: !!p.fixed };
+      // 固定价是用户拍板的成交价，不再被「取最低」的自制成本顶掉。
+      if (p.fixed || basis !== 'min' || stack.indexOf(idx) !== -1) return base;
       let best = base;
       (producers[idx] || []).forEach(function (r) {
         const qty = (r.o || []).reduce(function (s, o) { return s + (o[0] === idx ? quantity(o, mode) : 0); }, 0);
@@ -97,7 +124,7 @@ function createBreakthrough(BT, catalog, getState) {
   }
   function recipeEcon(r, serverId, table, taxRate, mode) {
     const mats = (r.m || []).map(function (m) { const c = table[m[0]]; return { idx: m[0], qty: m[1], unit: c.v, src: c.src, missing: c.missing, sub: c.missing ? null : c.v * m[1] }; });
-    const outs = (r.o || []).map(function (o) { const p = priceOfIndex(o[0], serverId), qty = quantity(o, mode); return { idx: o[0], min: o[1], max: o[2], chance: chanceOf(o[3]), qty: qty, unit: p.v, missing: p.v == null && qty > 0, sub: p.v == null && qty > 0 ? null : (p.v || 0) * qty }; });
+    const outs = (r.o || []).map(function (o) { const p = priceOfIndex(o[0], serverId), qty = quantity(o, mode); return { idx: o[0], min: o[1], max: o[2], chance: chanceOf(o[3]), qty: qty, unit: p.v, src: p.src, fixed: !!p.fixed, missing: p.v == null && qty > 0, sub: p.v == null && qty > 0 ? null : (p.v || 0) * qty }; });
     const matCost = mats.some(function (m) { return m.missing; }) ? null : mats.reduce(function (s, m) { return s + m.sub; }, 0);
     const gross = outs.some(function (o) { return o.missing; }) ? null : outs.reduce(function (s, o) { return s + o.sub; }, 0);
     const netValue = gross == null ? null : gross * (1 - taxRate);
@@ -168,7 +195,7 @@ function createBreakthrough(BT, catalog, getState) {
     const state = getState(), taxRate = Math.max(0, Math.min(1, num(state.settings && state.settings.taxRate)));
     return (recipe.outputs || []).map(function (o) {
       const p = gatherPrice(o.item, serverId || state.serverId), chance = chanceOf(o.chance);
-      return { name: byId[o.item] ? byId[o.item].name : o.item, qty: o.qty, chance: chance, unit: p.v, missing: p.v == null && o.qty * chance > 0, sub: p.v == null && o.qty * chance > 0 ? null : (p.v || 0) * o.qty * chance * (1 - taxRate) };
+      return { name: byId[o.item] ? byId[o.item].name : o.item, qty: o.qty, chance: chance, unit: p.v, src: p.src, missing: p.v == null && o.qty * chance > 0, sub: p.v == null && o.qty * chance > 0 ? null : (p.v || 0) * o.qty * chance * (1 - taxRate) };
     });
   }
   function aggregate(rows, gates) {

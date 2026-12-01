@@ -60,7 +60,7 @@
   }
 
   function needsAudit(path) {
-    return path === '/overview' || path === '/' || path === '/skills' || path.indexOf('/skills/') === 0 || path === '/analysis';
+    return path === '/overview' || path === '/' || path === '/skills' || (path.indexOf('/skills/') === 0 && path !== '/skills/fixed') || path === '/analysis';
   }
 
   function lazyLoadFailed(err) {
@@ -151,6 +151,7 @@
     shield: '<path d="M12 3l8 3v6c0 4.4-3.2 7.9-8 9-4.8-1.1-8-4.6-8-9V6l8-3Z"/><path d="M9 12l2 2 4-4"/>',
     spark: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z"/>',
     message: '<path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H5l-2 2V11.5A8.5 8.5 0 0 1 11.5 3h1A8.5 8.5 0 0 1 21 11.5Z"/><path d="M8 9h8M8 13h5"/>',
+    pin: '<path d="M12 17v5"/><path d="M8 3h8l-1 6 4 3v2H5v-2l4-3-1-6Z"/>',
     filter: '<path d="M3 5h18l-7 8v6l-4-2v-4L3 5Z"/>',
     refreshPrice: '<path d="M4 4v6h6"/><path d="M20 20v-6h-6"/><path d="M4.6 15a8 8 0 0 0 13.8 2.4M19.4 9A8 8 0 0 0 5.6 6.6"/>'
   };
@@ -593,7 +594,8 @@
   function skillIcon(s, size) {
     return '<span class="skill-icon ' + (size || '') + '" style="--sc:' + s.color + '">' + icon(s.icon) + '</span>';
   }
-  function priceStateBadge(p) {
+  function priceStateBadge(p, itemId) {
+    if (itemId && Store.fixedPrice(itemId)) return '<span class="price-state vendor" title="固定价：不随行情更新">固定</span>';
     if (p.missing) return '<span class="price-state missing">缺价</span>';
     if (p.user) return '<span class="price-state user">已校准</span>';
     if (p.quote) return '<span class="price-state seed" title="来自 JX3BOX 该服拍卖样本">行情</span>';
@@ -614,10 +616,13 @@
   }
   function quoteStateOf(item) {
     const sid = Store.state.serverId;
+    const fixed = Store.fixedPrice(item.id);
+    if (fixed) return { label: '固定', cls: 'vendor', title: '固定价 ' + U.fmt(fixed.v, 2) + ' 金 · 不随行情更新' };
     const p = Store.price(sid, item.id);
     if (p.user) return { label: '手动', cls: 'user', title: '手动校准价格' };
     if (p.quote) return { label: '实价', cls: 'ok', title: '本服 JX3BOX 拍卖报价' };
     const a = accessOf(item.id);
+    if (a && a.c === 'token') return { label: '代币', cls: 'vendor', title: (a.s || '代币商店') + '：不能直接用金币商店价' };
     if (a && (a.t === 'vendor' || a.v)) return { label: '商店', cls: 'vendor', title: a.s || '主城商店常驻' };
     if (p.v > 0) return { label: '示例', cls: 'seed', title: '无本服报价，回退目录示例价' };
     return { label: '缺价', cls: 'missing', title: '无报价且无目录价' };
@@ -687,13 +692,27 @@
   }
   function priceInput(itemId, opts) {
     opts = opts || {};
-    const p = Store.price(Store.state.serverId, itemId);
+    const fixed = Store.fixedPrice(itemId);
+    const p = fixed ? { v: fixed.v, missing: false, fixed: true } : Store.price(Store.state.serverId, itemId);
     const val = p.missing ? '' : (Number.isInteger(p.v) ? String(p.v) : p.v.toFixed(2));
-    return '<input class="price-input' + (p.missing ? ' is-missing' : '') + (opts.sm ? ' sm' : '') + '"' +
+    return '<input class="price-input' + (p.missing ? ' is-missing' : '') + (opts.sm ? ' sm' : '') + (fixed ? ' is-fixed' : '') + '"' +
       ' type="number" min="0" step="0.01" inputmode="decimal"' +
       ' value="' + U.esc(val) + '" placeholder="未定价"' +
+      (fixed ? ' title="固定价：不随行情更新"' : '') +
       ' data-price-item="' + U.esc(itemId) + '" data-fkey="price:' + U.esc(itemId) + '"' +
-      ' aria-label="' + U.esc((item(itemId) ? item(itemId).name : itemId) + ' 本服单价（金）') + '">';
+      ' aria-label="' + U.esc((item(itemId) ? item(itemId).name : itemId) + (fixed ? ' 固定单价（金）' : ' 本服单价（金）')) + '">';
+  }
+  function fixedSwitch(itemId, opts) {
+    opts = opts || {};
+    const on = !!Store.fixedPrice(itemId);
+    return '<label class="switch" title="' + (on ? '取消固定价' : '加入固定价：不随行情更新') + '">' +
+      '<input type="checkbox" data-fixed-toggle="' + U.esc(itemId) + '"' + (on ? ' checked' : '') + '>' +
+      '<span class="track"></span></label>';
+  }
+  function fixedCountOf(calc) {
+    if (!calc) return 0;
+    return (calc.materials || []).filter(function (m) { return m.fixed; }).length +
+      (calc.outputs || []).filter(function (o) { return o.fixed; }).length;
   }
   function tierOptions(selected, extra) {
     let html = extra === false ? '' : '<option value="">全部品阶</option>';
@@ -900,6 +919,7 @@
   const PAGE_TITLES = {
     '/overview': '总览',
     '/skills': '生活技艺',
+    '/skills/fixed': '固定物价',
     '/prices': '行情',
     '/analysis': '精力收益分析',
     '/deep': '深度',
@@ -921,6 +941,7 @@
       {
         group: '行情', items: [
           { href: Route.href('/skills/shennong'), label: '生活技艺', icon: 'hammer', path: '/skills', badge: DATA.skills.length },
+          { href: Route.href('/skills/fixed'), label: '固定物价', icon: 'pin', path: '/skills/fixed', badge: Object.keys(Store.state.fixedPrices || {}).length || '' },
           { href: Route.href('/prices'), label: '行情', icon: 'database', path: '/prices', badge: miss || '' },
           { href: Route.href('/stones'), label: '五行石', icon: 'gem', path: '/stones', badge: (DATA.stones || []).length || '' }
         ]
@@ -991,9 +1012,11 @@
         '<button class="side-link" data-action="export-json">' + icon('download') + '<span class="label">导出备份</span><span class="ext">JSON</span></button>' +
       '</div>';
 
-    const title = path.indexOf('/skills/') === 0
-      ? '生活技艺 · ' + (skill(path.split('/')[2]) || {}).name
-      : (PAGE_TITLES[path] || '未找到');
+    const title = path === '/skills/fixed'
+      ? '生活技艺 · 固定物价'
+      : path.indexOf('/skills/') === 0
+        ? '生活技艺 · ' + (skill(path.split('/')[2]) || {}).name
+        : (PAGE_TITLES[path] || '未找到');
 
     const serverList = Store.state.servers.map(function (s) {
       return '<button class="server-option' + (s.id === srv.id ? ' active' : '') + '" data-action="set-server" data-server="' + U.esc(s.id) + '">' +
@@ -1659,6 +1682,145 @@
   /* ------------------------------------------------------------------ */
   /* 生活技艺                                                           */
   /* ------------------------------------------------------------------ */
+  /* ------------------------------------------------------------------ */
+  /* 固定物价                                                           */
+  /* ------------------------------------------------------------------ */
+  function fixedUsageMap() {
+    const map = Object.create(null);
+    (DATA.recipes || []).forEach(function (r) {
+      const seen = Object.create(null);
+      (r.materials || []).forEach(function (m) {
+        if (!m.item || seen[m.item]) return;
+        seen[m.item] = 1;
+        (map[m.item] = map[m.item] || []).push(r.name);
+      });
+      (r.outputs || []).forEach(function (o) {
+        if (!o.item || seen[o.item]) return;
+        seen[o.item] = 1;
+        (map[o.item] = map[o.item] || []).push(r.name);
+      });
+    });
+    return map;
+  }
+
+  function fixedRows() {
+    const usage = fixedUsageMap();
+    const fixed = Store.state.fixedPrices || {};
+    return Object.keys(fixed).map(function (id) {
+      const f = fixed[id];
+      const it = item(id);
+      if (!it || !(Number(f.v) > 0)) return null;
+      return {
+        id: id, item: it, v: Number(f.v), source: f.source || '手动',
+        def: !!f.default, updatedAt: f.updatedAt || 0,
+        recipes: usage[id] || []
+      };
+    }).filter(Boolean).sort(function (a, b) {
+      if (a.def !== b.def) return a.def ? -1 : 1;
+      return a.item.name.localeCompare(b.item.name, 'zh-CN');
+    });
+  }
+
+  function renderFixedPrices(p) {
+    const q = (p.q || '').trim().toLowerCase();
+    const rows = fixedRows();
+    const filtered = q ? rows.filter(function (r) {
+      return (r.item.name + ' ' + r.id + ' ' + r.source + ' ' + (r.item.skillId || '')).toLowerCase().indexOf(q) !== -1;
+    }) : rows;
+    const affected = new Set();
+    rows.forEach(function (r) { r.recipes.forEach(function (n) { affected.add(n); }); });
+    const manual = rows.filter(function (r) { return !r.def; }).length;
+    const defaults = rows.length - manual;
+
+    let html = '<div class="page">';
+    html += '<div class="page-head"><div><h1 class="page-title">固定物价</h1>' +
+      '<p class="page-sub">统一管理配方中不随行情波动的物品价格。固定价优先于本服行情与商店价；行情更新不会覆盖，手动改价会写回固定价。</p></div>' +
+      '<div class="page-tools">' +
+        '<button class="btn" data-action="fixed-reset">' + icon('refresh') + '<span class="txt">恢复默认</span></button>' +
+        '<button class="btn btn-primary" data-action="fixed-add">' + icon('plus') + '<span class="txt">新增固定物品</span></button>' +
+        '<a class="btn" href="' + Route.href('/skills/shennong') + '">' + icon('hammer') + '<span class="txt">生活技艺</span></a>' +
+      '</div></div>';
+
+    html += '<div class="kpi-grid">' +
+      '<div class="kpi"><div class="kpi-label">固定物品</div><div class="kpi-value">' + rows.length + '<span class="kpi-unit">种</span></div>' +
+        '<div class="kpi-meta"><span>默认 ' + defaults + ' · 手动新增/修改 ' + manual + '</span></div></div>' +
+      '<div class="kpi"><div class="kpi-label">影响配方</div><div class="kpi-value">' + affected.size + '<span class="kpi-unit">条</span></div>' +
+        '<div class="kpi-meta"><span>材料或产物使用固定价</span></div></div>' +
+      '<div class="kpi"><div class="kpi-label">价格来源</div><div class="kpi-value" style="font-size:22px">本地</div>' +
+        '<div class="kpi-meta"><span>行情更新不覆盖固定价</span></div></div>' +
+      '<div class="kpi"><div class="kpi-label">计算优先级</div><div class="kpi-value" style="font-size:22px">固定 &gt; 商店 &gt; 行情</div>' +
+        '<div class="kpi-meta"><span>手动校准固定物品时写回固定价</span></div></div>' +
+    '</div>';
+
+    html += '<section class="card section-gap"><div class="card-head"><div class="card-head-main">' +
+      '<h2 class="card-title">固定物品与价格</h2><p class="card-sub">直接改价即时保存；删除后按商店价/行情价计算 · 共 ' + filtered.length + ' 项</p></div>' +
+      '<div class="card-tools"><div class="search-box">' + icon('search') +
+        '<input class="input" type="search" placeholder="搜索物品 / 来源" value="' + U.esc(p.q || '') + '" data-search="q" data-fkey="search" aria-label="搜索固定物品"></div></div></div>';
+
+    if (!filtered.length) {
+      html += '<div class="card-body">' + emptyState(rows.length ? '没有匹配的固定物品' : '还没有固定物品',
+        rows.length ? '调整搜索关键词。' : '点击「新增固定物品」添加，或恢复默认 40 种金币商店材料。',
+        '<button class="btn btn-sm btn-primary" data-action="fixed-add">新增固定物品</button>', 'coin') + '</div>';
+    } else {
+      html += '<div class="table-wrap tall"><table class="data"><thead><tr>' +
+        '<th class="sticky">物品</th><th>技艺</th><th>类型</th><th class="num">固定价（金）</th><th>来源</th><th class="num">涉及配方</th><th>操作</th>' +
+        '</tr></thead><tbody>' + filtered.map(function (r) {
+          const sk = r.item.skillId ? skill(r.item.skillId) : null;
+          const tip = r.recipes.slice(0, 5).join('、') + (r.recipes.length > 5 ? ' 等 ' + r.recipes.length + ' 条' : '');
+          return '<tr data-fixed-row="' + U.esc(r.id) + '">' +
+            '<td class="sticky"><div class="cell-main">' + skillIcon(sk || { icon: 'database', color: '#64748B' }, 'sm') +
+              '<div class="txt"><div class="t1">' + U.esc(r.item.name) + '</div><div class="t2">' + U.esc(r.id) + '</div></div></div></td>' +
+            '<td class="dim">' + U.esc(sk ? sk.name : '—') + '</td>' +
+            '<td><span class="dim">' + (r.item.kind === 'product' ? '产物' : '材料') + '</span></td>' +
+            '<td class="num"><input class="price-input sm" type="number" min="0" step="0.01" inputmode="decimal" value="' + U.esc(String(r.v)) + '" data-fixed-price="' + U.esc(r.id) + '" aria-label="' + U.esc(r.item.name) + ' 固定价（金）"></td>' +
+            '<td>' + (r.def
+              ? '<span class="badge badge-info" title="首次使用时按商店价写入">默认 · ' + U.esc(r.source) + '</span>'
+              : '<span class="badge badge-neutral" title="' + U.esc(r.source) + '">' + (r.source && r.source !== '手动' ? U.esc(r.source) : '手动') + '</span>') + '</td>' +
+            '<td class="num" title="' + U.esc(tip) + '">' + r.recipes.length + '</td>' +
+            '<td class="actions">' +
+              '<button class="icon-btn" data-action="fixed-edit" data-id="' + U.esc(r.id) + '" title="编辑固定物品" aria-label="编辑 ' + U.esc(r.item.name) + '">' + icon('edit') + '</button>' +
+              '<button class="icon-btn" data-action="fixed-delete" data-id="' + U.esc(r.id) + '" title="取消固定" aria-label="取消 ' + U.esc(r.item.name) + ' 固定价">' + icon('trash') + '</button>' +
+            '</td></tr>';
+        }).join('') + '</tbody></table></div>';
+    }
+    html += '<div class="card-foot"><span>固定价是本地数据，导出备份会包含；行情更新只改行情价，不会覆盖固定价。精力收益分析的落地评级仍按行情快照。</span><span class="spacer"></span><span>共 ' + rows.length + ' 项 · 影响 ' + affected.size + ' 条配方</span></div></section>';
+
+    html += dataFoot();
+    return html + '</div>';
+  }
+
+  function openFixedModal(id) {
+    const fixed = id ? Store.fixedPrice(id) : null;
+    const it = id ? item(id) : null;
+    openModal('fixed', {
+      id: id || null,
+      name: it ? it.name : '',
+      price: fixed ? fixed.v : '',
+      source: fixed ? fixed.source : '手动'
+    });
+  }
+
+  function saveFixedModal() {
+    const modal = ui.modal && ui.modal.data ? ui.modal.data : {};
+    const nameEl = document.getElementById('fixed-item-name');
+    const priceEl = document.getElementById('fixed-price-input');
+    const sourceEl = document.getElementById('fixed-source-input');
+    const rawName = (nameEl ? nameEl.value : '').trim();
+    const price = priceEl ? priceEl.value.trim() : '';
+    const source = (sourceEl ? sourceEl.value : '').trim() || '手动';
+    let id = modal.id;
+    if (!id) {
+      const hit = Store.state.items.find(function (it) { return it.name === rawName || it.id === rawName; });
+      if (!hit) { toast('找不到该物品，请从下拉列表选择', 'error'); return; }
+      id = hit.id;
+    }
+    if (!(Number(price) > 0)) { toast('固定价必须是大于 0 的数字', 'error'); return; }
+    if (!Store.setFixedPrice(id, price, source)) { toast('保存固定价失败', 'error'); return; }
+    closeModal();
+    refreshAll();
+    toast('已保存「' + (item(id) ? item(id).name : id) + '」固定价');
+  }
+
   function renderSkills(path, p) {
     const parts = path.split('/');
     let skillId = parts[2];
@@ -1723,7 +1885,7 @@
 
     let html = '<div class="page">';
     html += '<div class="page-head"><div><h1 class="page-title">生活技艺</h1>' +
-      '<p class="page-sub">采集 3 · 制造 5 · 苍生铸世 50 级 · 当前收录 ' + DATA.recipes.filter(function (r) { return r.kind === 'craft'; }).length + ' 条制造配方 + ' + DATA.recipes.filter(function (r) { return r.kind === 'gather'; }).length + ' 个当前版本采集点（JX3BOX）。默认展示全部配方，切换「可做/谨慎」只看可落地项。</p></div>' +
+      '<p class="page-sub">采集 3 · 制造 5 · 苍生铸世 50 级 · 当前收录 ' + DATA.recipes.filter(function (r) { return r.kind === 'craft'; }).length + ' 条制造配方 + ' + DATA.recipes.filter(function (r) { return r.kind === 'gather'; }).length + ' 个当前版本采集点（JX3BOX）。默认展示全部配方，切换「可做/谨慎」只看可落地项；商店可购材料优先按商店固定价计价。</p></div>' +
       '<div class="page-tools">' +
         '<div class="seg" role="group" aria-label="成本口径">' +
           '<button class="' + (basis === 'market' ? 'active' : '') + '" data-filter="basis" data-value="" title="材料按本服市场价计算">市场价</button>' +
@@ -1732,6 +1894,7 @@
         '<span class="badge badge-outline" title="所有产物售价按此税率扣税，可在设置中修改">交易税 ' + U.fmtPct(currentTaxRate(), 0) + '</span>' +
         gradeToggle('all', showAll, true) +
         '<a class="btn" href="' + Route.href('/prices') + '">' + icon('database') + '<span class="txt">行情</span></a>' +
+        '<a class="btn" href="' + Route.href('/skills/fixed') + '">' + icon('pin') + '<span class="txt">固定物价</span></a>' +
       '</div></div>' + (p.all === '1' ? gradeWarning(true) : '');
 
     html += '<div class="grid"><aside class="col-3"><div class="skill-nav-wrap">' + navHtml + '</div></aside><div class="col-9 flex-col" style="min-width:0">';
@@ -1781,6 +1944,7 @@
           return '<tr class="clickable" data-recipe-id="' + U.esc(r.recipe.id) + '" tabindex="0">' +
             '<td class="sticky"><div class="cell-main">' + skillIcon(r.skill, 'sm') + '<div class="txt"><div class="t1">' + U.esc(r.recipe.name) + ' ' +
               (r.recipe.custom ? '<span class="badge badge-custom">自定义</span>' : !r.recipe.verified ? '<span class="badge badge-neutral">示例</span>' : '') +
+              (fixedCountOf(c) ? '<span class="badge badge-info" title="该配方有 ' + fixedCountOf(c) + ' 项使用固定价">固定' + fixedCountOf(c) + '</span>' : '') +
               // 副标题（产出拆分 / 材料数）改为图标，点开才看：原来这一整行说明
               // 会把首列撑到 800px 以上，把数值列挤出屏幕。
               '<span class="info tip-inline" tabindex="0" role="img" aria-label="配方明细" data-tip="' + U.esc(sk.type === 'gather' ? 'Lv.' + r.recipe.level + ' · 单次 ' + r.recipe.energy + ' 精力 · 掉率已折算' : r.outputNames + ' · ' + r.recipe.materials.length + ' 种材料') + '">' + icon('info') + '</span>' +
@@ -1800,7 +1964,7 @@
         '</tbody></table></div>';
     }
     html += '<div class="card-foot"><span>成本 = 材料 + 手续费；利润 = 税后产值 − 成本；精力收益 = 利润 / 精力；售价已扣 ' + U.fmtPct(currentTaxRate(), 0) + ' 交易税</span>' +
-      '<span class="sep">·</span><span>' + (basis === 'min' ? '取最低：仅优化材料成本，不计自制中间产物的精力' : '市场价：材料按本服单价计') + '</span>' +
+      '<span class="sep">·</span><span>' + (basis === 'min' ? '取最低：仅优化材料成本，不计自制中间产物的精力' : '市场价：固定价/商店价优先，其余按本服单价计') + '</span>' +
       '<span class="spacer"></span>' +
       (sk.type === 'gather' ? '<span>采集期望产值（税后）= Σ（数量 × 掉率 × 税后单价）；精力按单次采集折算</span>' : '<span>点击行查看配方详情</span>') + '</div>';
     html += '</section>';
@@ -1831,7 +1995,7 @@
           '<td>' + tierBadge(tier(it.tier)) + '</td>' +
           '<td class="dim">' + U.esc(it.source || '—') + '</td>' +
           '<td class="num">' + priceInput(it.id, { sm: true }) + '</td>' +
-          '<td>' + priceStateBadge(p) + '</td>' +
+          '<td>' + priceStateBadge(p, it.id) + '</td>' +
           '<td class="num dim tiny">' + U.fmtTime(p.t) + '</td></tr>';
       }).join('') +
       '</tbody></table></div><div class="card-foot"><span>示例价来自当前版本样本行情，不代表实时交易行</span></div></section>';
@@ -2017,13 +2181,13 @@
           '<td class="dim">' + U.esc(it.source || '—') + '</td>' +
           '<td>' + quoteBadge(it) + '</td>' +
           '<td class="num">' + priceInput(it.id) + '</td>' +
-          '<td>' + priceStateBadge(p) + '</td>' +
+          '<td>' + priceStateBadge(p, it.id) + '</td>' +
           '<td class="num dim tiny">' + U.fmtTime(p.t) + '</td>' +
           '<td class="actions">' + (p.user ? '<button class="icon-btn" data-action="clear-price" data-id="' + U.esc(it.id) + '" title="恢复示例价" aria-label="恢复 ' + U.esc(it.name) + ' 的示例价">' + icon('refresh') + '</button>' : '') + '</td>' +
         '</tr>';
       }).join('') +
       '</tbody></table></div>' +
-      '<div class="card-foot"><span>实价=本服拍卖报价；商店=主城常驻；示例=无报价回退目录价，仅兼容视图参与；缺价不补。</span><span class="spacer"></span><span>共 ' + allItems.length + ' 项 · 第 ' + page + ' / ' + totalPages + ' 页</span></div>' +
+      '<div class="card-foot"><span>实价=本服拍卖报价；商店=金币商店常驻；代币=天工币等代币商店，不套用金币价；示例=无报价回退目录价，仅兼容视图参与；缺价不补。</span><span class="spacer"></span><span>共 ' + allItems.length + ' 项 · 第 ' + page + ' / ' + totalPages + ' 页</span></div>' +
       (totalPages > 1 ? '<div class="flex" style="justify-content:center;gap:8px;padding:12px">' +
         '<button class="btn btn-sm" data-filter="page" data-value="' + (page - 1) + '"' + (page <= 1 ? ' disabled' : '') + '>上一页</button>' +
         '<span class="tiny dim" style="align-self:center">第 ' + page + ' / ' + totalPages + ' 页</span>' +
@@ -2257,6 +2421,17 @@
       '<span>升级收益 <b>' + btProfit(t.profit) + '</b></span>',
       '<span>突破材料 <b>' + U.fmt(t.gateCost, 0) + '</b> 金</span>'
     ];
+    // 固定价/手动价命中的物品：给出明确提示，避免「调了价却没生效」的误解
+    var userPriced = [];
+    r.levels.forEach(function (row) {
+      if (!row.econ) return;
+      (row.econ.mats || []).forEach(function (m) { if (m.src === 'fixed' || m.src === 'manual') userPriced.push(B.itemOf(m.idx).n + (m.src === 'fixed' ? '（固定）' : '（手动）')); });
+      (row.econ.outs || []).forEach(function (o) { if (o.src === 'fixed' || o.src === 'manual') userPriced.push(B.itemOf(o.idx).n + (o.src === 'fixed' ? '（固定）' : '（手动）')); });
+      if (row.recipe && row.recipe.kind === 'gather') B.gatherOutputs(row.recipe).forEach(function (o) { if (o.src === 'fixed' || o.src === 'manual') userPriced.push(o.name + (o.src === 'fixed' ? '（固定）' : '（手动）')); });
+    });
+    (r.gates || []).forEach(function (g) { g.items.forEach(function (i) { if (i.src === 'fixed' || i.src === 'manual') userPriced.push(i.name + (i.src === 'fixed' ? '（固定）' : '（手动）')); }); });
+    userPriced = userPriced.filter(function (n, i, a) { return a.indexOf(n) === i; });
+    var priceNote = userPriced.length ? '按你的价格计算 ' + userPriced.length + ' 项：' + U.esc(userPriced.slice(0, 3).join('、')) + (userPriced.length > 3 ? ' 等' : '') : '';
     var leadLabel = '合计收益';
     var leadValue = btProfit(t.total);
     var leadUnit = '金';
@@ -2265,7 +2440,7 @@
         '<strong class="' + (strategy === 'gold' ? (t.total > 0 ? 'pos' : t.total < 0 ? 'neg' : '') : '') + '">' + leadValue + '</strong><span class="u">' + leadUnit + '</span></div>' +
         '<div class="bt-summary-facts">' + headMetrics.join('') + '</div></div>' +
       '<div class="bt-summary-row bt-summary-sub"><div class="bt-chips">' + phaseChips + '</div>' +
-        '<div class="bt-summary-hint">' + (meta.hints && meta.hints[skillId] ? '刷经验：' + U.esc(meta.hints[skillId]) : '') + '</div></div>' +
+        '<div class="bt-summary-hint">' + [priceNote, meta.hints && meta.hints[skillId] ? '刷经验：' + U.esc(meta.hints[skillId]) : ''].filter(Boolean).join(' · ') + '</div></div>' +
       '</div></section></div>';
 
     html += '<div class="grid section-gap"><section class="card col-12"><div class="card-head"><div class="card-head-main">' +
@@ -2287,7 +2462,7 @@
     html += '<div class="grid section-gap"><section class="card col-12"><div class="card-head"><div><h2 class="card-title">八技艺横评</h2><p class="card-sub">' + (strategy === 'gold' ? '按合计收益（净花费）从高到低排序' : '按总精力从少到多排序') + '</p></div></div><div class="table-wrap"><table class="data compact"><thead><tr><th>#</th><th>技艺</th><th class="num">总精力</th><th class="num">次数</th>' + (strategy === 'gold' ? '<th class="num">突破材料</th><th class="num">合计收益</th>' : '') + '</tr></thead><tbody>' + sum.map(function (x, i) { return '<tr class="clickable" data-bt-skill="' + U.esc(x.skillId) + '" tabindex="0"><td>' + (x.enough ? i + 1 : '待补全') + '</td><td>' + U.esc(x.name) + '</td><td class="num">' + U.fmtInt(x.energy) + '</td><td class="num">' + U.fmtInt(x.crafts) + '</td>' + (strategy === 'gold' ? '<td class="num">' + U.fmt(x.gateCost, 0) + '</td><td class="num">' + btProfit(x.total) + '</td>' : '') + '</tr>'; }).join('') + '</tbody></table></div></section></div>';
 
     html += '<div class="grid section-gap"><section class="card col-12"><div class="card-body">' +
-      notice('经验模型：' + U.esc(meta.expModel.description) + '。1→30 为八技艺共用实测，30→50 已按采集/制造分表；30 级后采集与制造统一 1 精力 = 2 经验（30 级前采集按 40 精力 = 128 经验）。突破材料与门槛来自 JX3BOX 攻略与成就库，配方数据来自技艺接口，优先使用本服脚本 JX3BOX 报价，无报价不使用手动价、示例价或跨服回退；产出按拍卖价成交估算，未计市场深度与暴击，量产会压低实际成交价。', 'info') +
+      notice('经验模型：' + U.esc(meta.expModel.description) + '。1→30 为八技艺共用实测，30→50 已按采集/制造分表；30 级后采集与制造统一 1 精力 = 2 经验（30 级前采集按 40 精力 = 128 经验）。突破材料与门槛来自 JX3BOX 攻略与成就库，配方数据来自技艺接口，优先使用本服脚本 JX3BOX 报价；你开启「固定」或手动校准过的物品按你的价格计算（有价无市的品类建议设为固定价），无报价时不使用示例价或跨服回退；产出按拍卖价成交估算，未计市场深度与暴击，量产会压低实际成交价。', 'info') +
       '<p class="tiny dim">数据版本 ' + U.esc(meta.version) + ' · 目录报价 ' + U.esc(String(DATA.meta.priceUpdatedAt || '')) + ' · 突破报价 ' + U.esc(String(meta.priceUpdatedAt || '')) + ' · 参考：' +
       '<a href="https://www.jx3box.com/bps/109793" target="_blank" rel="noopener">JX3BOX 生活技艺升级攻略 ' + icon('external') + '</a></p>' +
       '</div></section></div>';
@@ -5393,10 +5568,11 @@
     }
 
     html += '<div class="section-title">产物与售价<span class="line"></span></div>';
-    html += '<div class="table-wrap" style="border-top:0"><table class="data compact"><thead><tr><th>产物</th><th class="num">数量 / 掉率</th><th class="num">单价（金）</th><th class="num">税前小计</th></tr></thead><tbody>' +
+    html += '<div class="table-wrap" style="border-top:0"><table class="data compact"><thead><tr><th>产物</th><th class="num">数量 / 掉率</th><th class="num">单价（金）</th><th>固定</th><th class="num">税前小计</th></tr></thead><tbody>' +
       c.outputs.map(function (o) {
         return '<tr><td>' + U.esc(o.name) + (o.missing ? ' <span class="badge badge-warning">缺价</span>' : '') + '</td>' +
           '<td class="num">' + qtyText(o) + '</td><td class="num">' + priceInput(o.itemId, { sm: true }) + '</td>' +
+          '<td>' + fixedSwitch(o.itemId) + '</td>' +
           '<td class="num strong">' + U.fmt(o.sub, 2) + '</td></tr>';
       }).join('') + '</tbody></table></div>';
 
@@ -5405,15 +5581,27 @@
       if (!c.materials.length) {
         html += emptyState('还没有材料', '点击下方「编辑配方」添加材料。', '', 'list');
       } else {
-        html += '<div class="table-wrap" style="border-top:0"><table class="data compact"><thead><tr><th>材料</th><th class="num">数量</th><th class="num">单价（金）</th><th class="num">小计</th><th>来源</th></tr></thead><tbody>' +
+        html += '<div class="table-wrap" style="border-top:0"><table class="data compact"><thead><tr><th>材料</th><th class="num">数量</th><th class="num">单价（金）</th><th>固定</th><th class="num">小计</th><th>来源</th></tr></thead><tbody>' +
           c.materials.map(function (m) {
-            const src = m.source === 'craft'
-              ? '<span class="badge badge-info" title="按自制成本计价">自制</span>'
-              : '<span class="dim tiny">市场</span>';
+            const src = m.fixed
+              ? '<span class="badge badge-info" title="固定价 · 不随行情更新">固定</span>'
+              : m.source === 'craft'
+                ? '<span class="badge badge-info" title="按自制成本计价">自制</span>'
+                : m.vendor
+                  ? '<span class="badge badge-info" title="商店可购 · ' + U.esc(m.vendorSource || '主城商店') + ' · 按商店固定价计价">商店</span>'
+                  : m.token
+                    ? '<span class="badge badge-neutral" title="代币商店 · 不能直接用金币商店价，按行情价估算">代币</span>'
+                    : m.manual
+                      ? '<span class="badge badge-neutral" title="手动校准价优先">手动</span>'
+                      : '<span class="dim tiny">市场</span>';
             return '<tr><td>' + U.esc(m.name) + (m.missing ? ' <span class="badge badge-warning">缺价</span>' : '') + '</td>' +
               '<td class="num">' + m.qty + '</td><td class="num">' + priceInput(m.itemId, { sm: true }) + '</td>' +
+              '<td>' + fixedSwitch(m.itemId) + '</td>' +
               '<td class="num">' + U.fmt(m.sub, 2) + '</td><td>' + src + '</td></tr>';
           }).join('') + '</tbody></table></div>';
+        if (c.materials.some(function (m) { return m.fixed || m.vendor; })) {
+          html += '<p class="tiny dim" style="margin-top:8px">打开「固定」开关后，该物品按固定价计价，不随行情更新；在固定物价页可统一增删改。</p>';
+        }
       }
       if (parts.length) {
         html += '<div class="section-title">成本构成<span class="line"></span></div>';
@@ -5720,6 +5908,20 @@
       }).join('') + '</div>' +
         '<p class="tiny dim" style="margin-top:12px">宏版需要启用宏；无宏自动版依赖 Excel Power Query；WPS / LibreOffice 建议用无宏静态版或 CSV。</p>';
       foot = '<button class="btn" data-action="close-modal">关闭</button>';
+    } else if (ui.modal.type === 'fixed') {
+      const d = ui.modal.data || {};
+      title = d.id ? '编辑固定物品' : '新增固定物品';
+      const options = Store.state.items.slice().sort(function (a, b) { return a.name.localeCompare(b.name, 'zh-CN'); }).map(function (it) {
+        return '<option value="' + U.esc(it.name) + '">' + U.esc(it.name) + (it.skillId ? ' · ' + U.esc(skill(it.skillId).name) : '') + '</option>';
+      }).join('');
+      body = '<div class="form-grid">' +
+        '<label class="form-field full"><span>物品</span><input class="input" id="fixed-item-name" list="fixed-item-list" value="' + U.esc(d.name || '') + '" placeholder="输入或选择物品名，例如：百染线"' + (d.id ? ' readonly' : '') + ' autofocus>' +
+          '<datalist id="fixed-item-list">' + options + '</datalist><span class="hint">固定价按物品全局生效，不区分区服。</span></label>' +
+        '<label class="form-field"><span>固定价（金）</span><input class="input" id="fixed-price-input" type="number" min="0" step="0.01" inputmode="decimal" value="' + U.esc(d.price == null || d.price === '' ? '' : String(d.price)) + '" placeholder="例如：3.25"></label>' +
+        '<label class="form-field"><span>来源备注</span><input class="input" id="fixed-source-input" value="' + U.esc(d.source || '手动') + '" placeholder="例如：主城针线商 / 手动"></label>' +
+        '</div>' +
+        '<p class="tiny dim" style="margin-top:10px">保存后该物品在配方成本与产物售价中都优先使用固定价；清空或删除后恢复商店价/行情价。</p>';
+      foot = '<button class="btn btn-primary" data-action="fixed-save">保存固定价</button><button class="btn" data-action="close-modal">取消</button>';
     } else if (ui.modal.type === 'confirm') {
       title = ui.modal.data.title || '确认操作';
       body = '<p style="font-size:13px;line-height:20px;color:var(--muted)">' + U.esc(ui.modal.data.message || '') + '</p>';
@@ -6002,6 +6204,41 @@
         applyTheme(next);
         render();
         toast('已切换到' + (next === 'light' ? '亮色' : '暗色') + '主题');
+        break;
+      }
+      case 'fixed-add': openFixedModal(null); break;
+      case 'fixed-edit': openFixedModal(id); break;
+      case 'fixed-save': saveFixedModal(); break;
+      case 'fixed-delete': {
+        const it = item(id);
+        if (!it) break;
+        confirmDialog({
+          title: '取消固定价？',
+          message: '将把「' + it.name + '」从固定物价中移除，之后按商店价/行情价计算。行情更新后不会自动恢复。',
+          confirmText: '取消固定',
+          danger: true,
+          onConfirm: function () {
+            Store.removeFixedPrice(id);
+            closeModal();
+            refreshAll();
+            toast('已取消「' + it.name + '」固定价');
+          }
+        });
+        break;
+      }
+      case 'fixed-reset': {
+        confirmDialog({
+          title: '恢复默认固定价？',
+          message: '将把固定物价恢复为默认的金币商店材料与当前目录价，你手动新增或修改的固定价会被覆盖。',
+          confirmText: '恢复默认',
+          danger: true,
+          onConfirm: function () {
+            Store.resetFixedPrices();
+            closeModal();
+            refreshAll();
+            toast('已恢复默认固定价');
+          }
+        });
         break;
       }
       case 'stone-new': openStoneRecipe(null, 'edit'); break;
@@ -6627,20 +6864,47 @@
     if (t.matches('[data-price-item]')) {
       const itemId = t.getAttribute('data-price-item');
       const val = t.value.trim();
+      const fixed = Store.fixedPrice(itemId);
       let ok;
       if (val === '') {
-        Store.clearPrice(Store.state.serverId, itemId);
+        if (fixed) Store.removeFixedPrice(itemId);
+        else Store.clearPrice(Store.state.serverId, itemId);
         ok = true;
+      } else if (fixed) {
+        ok = Store.setPrice(Store.state.serverId, itemId, val);
       } else {
         ok = Store.setPrice(Store.state.serverId, itemId, val);
       }
       if (!ok) {
-        toast('价格必须是非负数字', 'error');
+        toast('价格必须是大于 0 的数字', 'error');
       } else {
         const it = item(itemId);
-        toast('已更新「' + (it ? it.name : itemId) + '」价格');
+        if (val === '' && fixed) toast('已取消「' + (it ? it.name : itemId) + '」固定价');
+        else toast(fixed ? '已更新「' + (it ? it.name : itemId) + '」固定价' : '已更新「' + (it ? it.name : itemId) + '」价格');
       }
       setTimeout(refreshAll, 0);
+      return;
+    }
+    if (t.matches('[data-fixed-toggle]')) {
+      const itemId = t.getAttribute('data-fixed-toggle');
+      const on = !!t.checked;
+      const ok = Store.toggleFixedPrice(itemId, on);
+      const it = item(itemId);
+      if (!ok) toast('该物品没有可用价格，请先在行情或固定物价页填写', 'error');
+      else toast(on ? '已将「' + (it ? it.name : itemId) + '」加入固定价' : '已取消「' + (it ? it.name : itemId) + '」固定价');
+      setTimeout(refreshAll, 0);
+      return;
+    }
+    if (t.matches('[data-fixed-price]')) {
+      const itemId = t.getAttribute('data-fixed-price');
+      const ok = Store.setFixedPrice(itemId, t.value.trim(), '手动');
+      if (!ok) {
+        toast('固定价必须是大于 0 的数字', 'error');
+        setTimeout(refreshAll, 0);
+      } else {
+        toast('已更新固定价');
+        setTimeout(refreshAll, 0);
+      }
       return;
     }
     if (t.matches('[data-trend-toggle-all]')) {
@@ -7242,6 +7506,8 @@
     let title = '总览';
     if (route.path === '/' || route.path === '/overview') {
       html = renderOverview(p); title = '总览';
+    } else if (route.path === '/skills/fixed') {
+      html = renderFixedPrices(p); title = '生活技艺 · 固定物价';
     } else if (route.path.indexOf('/skills') === 0) {
       html = renderSkills(route.path, p);
       const sid = route.path.split('/')[2];

@@ -1,7 +1,7 @@
 /* 物品获取方式 · 由 scripts/build-access-data.mjs 生成 */
 window.JX3Access = {
  "meta": {
-  "verifiedAt": "2026-11-20",
+  "verifiedAt": "2026-11-29",
   "policy": "vendor-first"
  },
  "items": {
@@ -33,7 +33,8 @@ window.JX3Access = {
   "bairanxian": {
    "t": "vendor",
    "s": "主城针线商",
-   "v": 1
+   "v": 1,
+   "c": "gold"
   },
   "xuan_yuan_xie": {
    "t": "craft",
@@ -68,12 +69,14 @@ window.JX3Access = {
   "m_m_5_89165": {
    "t": "vendor",
    "s": "主城针线商",
-   "v": 1
+   "v": 1,
+   "c": "gold"
   },
   "m_m_5_32000": {
    "t": "vendor",
    "s": "主城针线商",
-   "v": 1
+   "v": 1,
+   "c": "gold"
   },
   "guajian_bei": {
    "t": "craft",
@@ -98,7 +101,8 @@ window.JX3Access = {
   "m_m_5_32001": {
    "t": "vendor",
    "s": "主城针线商",
-   "v": 1
+   "v": 1,
+   "c": "gold"
   },
   "shuran_bag": {
    "t": "craft",
@@ -108,7 +112,8 @@ window.JX3Access = {
   "m_m_5_10173": {
    "t": "vendor",
    "s": "主城针线商",
-   "v": 1
+   "v": 1,
+   "c": "gold"
   },
   "jinfeng_bag": {
    "t": "craft",
@@ -142,13 +147,15 @@ window.JX3Access = {
   },
   "m_m_5_30679": {
    "t": "vendor",
-   "s": "采金几率/商店",
-   "v": 1
+   "s": "天工币商店（代币）",
+   "v": 1,
+   "c": "token"
   },
   "m_m_5_32004": {
    "t": "vendor",
    "s": "主城针线商",
-   "v": 1
+   "v": 1,
+   "c": "gold"
   },
   "m_m_5_30847": {
    "t": "unknown",
@@ -168,7 +175,8 @@ window.JX3Access = {
   "m_m_5_32003": {
    "t": "vendor",
    "s": "主城针线商",
-   "v": 1
+   "v": 1,
+   "c": "gold"
   },
   "m_m_5_30848": {
    "t": "unknown",
@@ -238,7 +246,8 @@ window.JX3Access = {
   "m_m_5_89166": {
    "t": "vendor",
    "s": "主城针线商",
-   "v": 1
+   "v": 1,
+   "c": "gold"
   },
   "m_m_5_89568": {
    "t": "craft",
@@ -288,7 +297,8 @@ window.JX3Access = {
   "m_m_5_35718": {
    "t": "vendor",
    "s": "主城商店",
-   "v": 1
+   "v": 1,
+   "c": "gold"
   },
   "m_m_5_35719": {
    "t": "unknown",
@@ -388,12 +398,14 @@ window.JX3Access = {
   "m_m_5_1831": {
    "t": "vendor",
    "s": "主城商店",
-   "v": 1
+   "v": 1,
+   "c": "gold"
   },
   "m_m_5_31973": {
    "t": "vendor",
    "s": "主城商店",
-   "v": 1
+   "v": 1,
+   "c": "gold"
   },
   "m_m_5_30849": {
    "t": "unknown",
@@ -418,17 +430,20 @@ window.JX3Access = {
   "m_m_5_89171": {
    "t": "vendor",
    "s": "主城商店",
-   "v": 1
+   "v": 1,
+   "c": "gold"
   },
   "m_m_5_31974": {
    "t": "vendor",
    "s": "主城商店",
-   "v": 1
+   "v": 1,
+   "c": "gold"
   },
   "m_m_5_31968": {
    "t": "vendor",
    "s": "主城商店",
-   "v": 1
+   "v": 1,
+   "c": "gold"
   },
   "m_m_5_71292": {
    "t": "craft",
@@ -437,13 +452,15 @@ window.JX3Access = {
   },
   "m_m_5_30824": {
    "t": "vendor",
-   "s": "主城商店",
-   "v": 1
+   "s": "天工币商店（代币）",
+   "v": 1,
+   "c": "token"
   },
   "m_m_5_31967": {
    "t": "vendor",
    "s": "主城商店",
-   "v": 1
+   "v": 1,
+   "c": "gold"
   },
   "m_m_5_71281": {
    "t": "craft",
@@ -458,7 +475,8 @@ window.JX3Access = {
   "m_m_5_31969": {
    "t": "vendor",
    "s": "主城商店",
-   "v": 1
+   "v": 1,
+   "c": "gold"
   },
   "m_m_5_71277": {
    "t": "craft",
@@ -483,7 +501,8 @@ window.JX3Access = {
   "m_m_5_31976": {
    "t": "vendor",
    "s": "主城商店",
-   "v": 1
+   "v": 1,
+   "c": "gold"
   },
   "m_m_5_89303": {
    "t": "craft",
@@ -497,8 +516,9 @@ window.JX3Access = {
   },
   "lushui": {
    "t": "vendor",
-   "s": "主城商店",
-   "v": 1
+   "s": "天工币商店（代币）",
+   "v": 1,
+   "c": "token"
   },
   "m_m_5_30875": {
    "t": "gather",
@@ -568,7 +588,8 @@ window.JX3Access = {
   "m_m_5_89172": {
    "t": "vendor",
    "s": "主城商店",
-   "v": 1
+   "v": 1,
+   "c": "gold"
   },
   "m_m_5_89304": {
    "t": "craft",
@@ -613,12 +634,14 @@ window.JX3Access = {
   "m_m_5_89167": {
    "t": "vendor",
    "s": "主城商店",
-   "v": 1
+   "v": 1,
+   "c": "gold"
   },
   "m_m_5_31984": {
    "t": "vendor",
    "s": "主城商店",
-   "v": 1
+   "v": 1,
+   "c": "gold"
   },
   "m_m_5_89348": {
    "t": "craft",
@@ -637,18 +660,21 @@ window.JX3Access = {
   },
   "m_m_5_30836": {
    "t": "vendor",
-   "s": "主城商店",
-   "v": 1
+   "s": "天工币商店（代币）",
+   "v": 1,
+   "c": "token"
   },
   "m_m_5_30832": {
    "t": "vendor",
-   "s": "主城商店",
-   "v": 1
+   "s": "天工币商店（代币）",
+   "v": 1,
+   "c": "token"
   },
   "m_m_5_30833": {
    "t": "vendor",
-   "s": "主城商店",
-   "v": 1
+   "s": "天工币商店（代币）",
+   "v": 1,
+   "c": "token"
   },
   "m_m_5_31997": {
    "t": "unknown",
@@ -662,8 +688,9 @@ window.JX3Access = {
   },
   "m_m_5_30831": {
    "t": "vendor",
-   "s": "主城商店",
-   "v": 1
+   "s": "天工币商店（代币）",
+   "v": 1,
+   "c": "token"
   },
   "m_m_5_89973": {
    "t": "craft",
@@ -673,7 +700,8 @@ window.JX3Access = {
   "m_m_5_31996": {
    "t": "vendor",
    "s": "主城医术材料商",
-   "v": 1
+   "v": 1,
+   "c": "gold"
   },
   "m_m_5_71241": {
    "t": "craft",
@@ -688,7 +716,8 @@ window.JX3Access = {
   "m_m_5_31995": {
    "t": "vendor",
    "s": "主城医术材料商",
-   "v": 1
+   "v": 1,
+   "c": "gold"
   },
   "m_m_5_71266": {
    "t": "craft",
@@ -708,7 +737,8 @@ window.JX3Access = {
   "m_m_5_6646": {
    "t": "vendor",
    "s": "主城商店",
-   "v": 1
+   "v": 1,
+   "c": "gold"
   },
   "m_m_5_89333": {
    "t": "craft",
@@ -717,8 +747,9 @@ window.JX3Access = {
   },
   "m_m_5_30835": {
    "t": "vendor",
-   "s": "主城商店",
-   "v": 1
+   "s": "天工币商店（代币）",
+   "v": 1,
+   "c": "token"
   },
   "m_m_5_89974": {
    "t": "craft",
@@ -728,7 +759,8 @@ window.JX3Access = {
   "m_m_5_6648": {
    "t": "vendor",
    "s": "主城商店",
-   "v": 1
+   "v": 1,
+   "c": "gold"
   },
   "m_m_5_71267": {
    "t": "craft",
@@ -743,7 +775,8 @@ window.JX3Access = {
   "m_m_5_89168": {
    "t": "vendor",
    "s": "主城商店",
-   "v": 1
+   "v": 1,
+   "c": "gold"
   },
   "yaoyin": {
    "t": "craft",
@@ -777,8 +810,9 @@ window.JX3Access = {
   },
   "m_m_5_30834": {
    "t": "vendor",
-   "s": "主城商店",
-   "v": 1
+   "s": "天工币商店（代币）",
+   "v": 1,
+   "c": "token"
   },
   "m_m_5_31998": {
    "t": "unknown",
@@ -838,12 +872,14 @@ window.JX3Access = {
   "m_m_5_10176": {
    "t": "vendor",
    "s": "主城炭火商",
-   "v": 1
+   "v": 1,
+   "c": "gold"
   },
   "m_m_5_31991": {
    "t": "vendor",
    "s": "主城炭火商",
-   "v": 1
+   "v": 1,
+   "c": "gold"
   },
   "m_m_5_89377": {
    "t": "craft",
@@ -858,7 +894,8 @@ window.JX3Access = {
   "m_m_5_31993": {
    "t": "vendor",
    "s": "主城炭火商",
-   "v": 1
+   "v": 1,
+   "c": "gold"
   },
   "m_m_5_89376": {
    "t": "craft",
@@ -873,7 +910,8 @@ window.JX3Access = {
   "m_m_5_31992": {
    "t": "vendor",
    "s": "主城炭火商",
-   "v": 1
+   "v": 1,
+   "c": "gold"
   },
   "m_m_5_89375": {
    "t": "craft",
@@ -898,7 +936,8 @@ window.JX3Access = {
   "m_m_5_89169": {
    "t": "vendor",
    "s": "主城商店",
-   "v": 1
+   "v": 1,
+   "c": "gold"
   },
   "m_m_5_71188": {
    "t": "craft",
@@ -953,7 +992,8 @@ window.JX3Access = {
   "m_m_5_10029": {
    "t": "vendor",
    "s": "主城炭火商",
-   "v": 1
+   "v": 1,
+   "c": "gold"
   },
   "tiekuang": {
    "t": "gather",
@@ -962,18 +1002,21 @@ window.JX3Access = {
   },
   "m_m_5_30676": {
    "t": "vendor",
-   "s": "主城商店",
-   "v": 1
+   "s": "天工币商店（代币）",
+   "v": 1,
+   "c": "token"
   },
   "m_m_5_30678": {
    "t": "vendor",
-   "s": "主城商店",
-   "v": 1
+   "s": "天工币商店（代币）",
+   "v": 1,
+   "c": "token"
   },
   "m_m_5_30674": {
    "t": "vendor",
-   "s": "主城商店",
-   "v": 1
+   "s": "天工币商店（代币）",
+   "v": 1,
+   "c": "token"
   },
   "m_m_5_30675": {
    "t": "gather",
@@ -998,7 +1041,8 @@ window.JX3Access = {
   "m_m_5_6249": {
    "t": "vendor",
    "s": "主城商店",
-   "v": 1
+   "v": 1,
+   "c": "gold"
   },
   "m_m_7_112575": {
    "t": "craft",
@@ -1048,12 +1092,14 @@ window.JX3Access = {
   "m_m_5_10172": {
    "t": "vendor",
    "s": "主城炭火商",
-   "v": 1
+   "v": 1,
+   "c": "gold"
   },
   "m_m_5_35708": {
    "t": "vendor",
    "s": "主城商店",
-   "v": 1
+   "v": 1,
+   "c": "gold"
   },
   "m_m_8_17541": {
    "t": "craft",
@@ -1088,7 +1134,8 @@ window.JX3Access = {
   "m_m_5_89170": {
    "t": "vendor",
    "s": "主城炭火商",
-   "v": 1
+   "v": 1,
+   "c": "gold"
   },
   "m_m_5_89567": {
    "t": "craft",
@@ -1158,7 +1205,8 @@ window.JX3Access = {
   "m_m_5_35703": {
    "t": "vendor",
    "s": "主城商店",
-   "v": 1
+   "v": 1,
+   "c": "gold"
   },
   "qiwuling": {
    "t": "craft",
@@ -1173,7 +1221,8 @@ window.JX3Access = {
   "m_m_5_35702": {
    "t": "vendor",
    "s": "主城商店",
-   "v": 1
+   "v": 1,
+   "c": "gold"
   },
   "m_m_5_35715": {
    "t": "craft",
@@ -1193,7 +1242,8 @@ window.JX3Access = {
   "m_m_5_35704": {
    "t": "vendor",
    "s": "主城商店",
-   "v": 1
+   "v": 1,
+   "c": "gold"
   },
   "m_m_5_35714": {
    "t": "craft",
@@ -1203,7 +1253,8 @@ window.JX3Access = {
   "m_m_5_35701": {
    "t": "vendor",
    "s": "主城商店",
-   "v": 1
+   "v": 1,
+   "c": "gold"
   },
   "m_m_5_35713": {
    "t": "craft",
@@ -1213,7 +1264,8 @@ window.JX3Access = {
   "m_m_5_35705": {
    "t": "vendor",
    "s": "主城商店",
-   "v": 1
+   "v": 1,
+   "c": "gold"
   },
   "m_m_10_1778": {
    "t": "craft",
@@ -1323,12 +1375,14 @@ window.JX3Access = {
   "g_ma_baimaigen": {
    "t": "vendor",
    "s": "主城商店",
-   "v": 1
+   "v": 1,
+   "c": "gold"
   },
   "g_ma_zihuamuxu": {
    "t": "vendor",
    "s": "主城商店",
-   "v": 1
+   "v": 1,
+   "c": "gold"
   },
   "g_ma_tianxiangcao": {
    "t": "gather",

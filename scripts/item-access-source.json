@@ -1,6 +1,20 @@
 {
-  "verifiedAt": "2026-11-20",
+  "verifiedAt": "2026-11-29",
   "policy": "vendor-first",
+  "tokenVendors": [
+    "m_m_5_30674",
+    "m_m_5_30676",
+    "m_m_5_30678",
+    "m_m_5_30679",
+    "m_m_5_30824",
+    "m_m_5_30831",
+    "m_m_5_30832",
+    "m_m_5_30833",
+    "m_m_5_30834",
+    "m_m_5_30835",
+    "m_m_5_30836",
+    "lushui"
+  ],
   "vendor": [
     "bairanxian",
     "g_ma_baimaigen",

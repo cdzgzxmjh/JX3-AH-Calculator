@@ -188,7 +188,8 @@
   function skillIcon(s, size) {
     return '<span class="skill-icon ' + (size || '') + '" style="--sc:' + s.color + '">' + icon(s.icon) + '</span>';
   }
-  function priceStateBadge(p) {
+  function priceStateBadge(p, itemId) {
+    if (itemId && Store.fixedPrice(itemId)) return '<span class="price-state vendor" title="固定价：不随行情更新">固定</span>';
     if (p.missing) return '<span class="price-state missing">缺价</span>';
     if (p.user) return '<span class="price-state user">已校准</span>';
     if (p.quote) return '<span class="price-state seed" title="来自 JX3BOX 该服拍卖样本">行情</span>';
@@ -209,10 +210,13 @@
   }
   function quoteStateOf(item) {
     const sid = Store.state.serverId;
+    const fixed = Store.fixedPrice(item.id);
+    if (fixed) return { label: '固定', cls: 'vendor', title: '固定价 ' + U.fmt(fixed.v, 2) + ' 金 · 不随行情更新' };
     const p = Store.price(sid, item.id);
     if (p.user) return { label: '手动', cls: 'user', title: '手动校准价格' };
     if (p.quote) return { label: '实价', cls: 'ok', title: '本服 JX3BOX 拍卖报价' };
     const a = accessOf(item.id);
+    if (a && a.c === 'token') return { label: '代币', cls: 'vendor', title: (a.s || '代币商店') + '：不能直接用金币商店价' };
     if (a && (a.t === 'vendor' || a.v)) return { label: '商店', cls: 'vendor', title: a.s || '主城商店常驻' };
     if (p.v > 0) return { label: '示例', cls: 'seed', title: '无本服报价，回退目录示例价' };
     return { label: '缺价', cls: 'missing', title: '无报价且无目录价' };
@@ -251,13 +255,22 @@
   }
   function priceInput(itemId, opts) {
     opts = opts || {};
-    const p = Store.price(Store.state.serverId, itemId);
+    const fixed = Store.fixedPrice(itemId);
+    const p = fixed ? { v: fixed.v, missing: false, fixed: true } : Store.price(Store.state.serverId, itemId);
     const val = p.missing ? '' : (Number.isInteger(p.v) ? String(p.v) : p.v.toFixed(2));
-    return '<input class="price-input' + (p.missing ? ' is-missing' : '') + (opts.sm ? ' sm' : '') + '"' +
+    return '<input class="price-input' + (p.missing ? ' is-missing' : '') + (opts.sm ? ' sm' : '') + (fixed ? ' is-fixed' : '') + '"' +
       ' type="number" min="0" step="0.01" inputmode="decimal"' +
       ' value="' + U.esc(val) + '" placeholder="未定价"' +
+      (fixed ? ' title="固定价：不随行情更新"' : '') +
       ' data-price-item="' + U.esc(itemId) + '" data-fkey="price:' + U.esc(itemId) + '"' +
-      ' aria-label="' + U.esc((item(itemId) ? item(itemId).name : itemId) + ' 本服单价（金）') + '">';
+      ' aria-label="' + U.esc((item(itemId) ? item(itemId).name : itemId) + (fixed ? ' 固定单价（金）' : ' 本服单价（金）')) + '">';
+  }
+  function fixedSwitch(itemId, opts) {
+    opts = opts || {};
+    const on = !!Store.fixedPrice(itemId);
+    return '<label class="switch" title="' + (on ? '取消固定价' : '加入固定价：不随行情更新') + '">' +
+      '<input type="checkbox" data-fixed-toggle="' + U.esc(itemId) + '"' + (on ? ' checked' : '') + '>' +
+      '<span class="track"></span></label>';
   }
   function tierOptions(selected, extra) {
     let html = extra === false ? '' : '<option value="">全部品阶</option>';
@@ -1282,7 +1295,7 @@
           '<td>' + tierBadge(tier(it.tier)) + '</td>' +
           '<td class="dim">' + U.esc(it.source || '—') + '</td>' +
           '<td class="num">' + priceInput(it.id, { sm: true }) + '</td>' +
-          '<td>' + priceStateBadge(p) + '</td>' +
+          '<td>' + priceStateBadge(p, it.id) + '</td>' +
           '<td class="num dim tiny">' + U.fmtTime(p.t) + '</td></tr>';
       }).join('') +
       '</tbody></table></div><div class="card-foot"><span>示例价来自当前版本样本行情，不代表实时交易行</span></div></section>';
@@ -1446,13 +1459,13 @@
           '<td class="dim">' + U.esc(it.source || '—') + '</td>' +
           '<td>' + quoteBadge(it) + '</td>' +
           '<td class="num">' + priceInput(it.id) + '</td>' +
-          '<td>' + priceStateBadge(p) + '</td>' +
+          '<td>' + priceStateBadge(p, it.id) + '</td>' +
           '<td class="num dim tiny">' + U.fmtTime(p.t) + '</td>' +
           '<td class="actions">' + (p.user ? '<button class="icon-btn" data-action="clear-price" data-id="' + U.esc(it.id) + '" title="恢复示例价" aria-label="恢复 ' + U.esc(it.name) + ' 的示例价">' + icon('refresh') + '</button>' : '') + '</td>' +
         '</tr>';
       }).join('') +
       '</tbody></table></div>' +
-      '<div class="card-foot"><span>实价=本服拍卖报价；商店=主城常驻；示例=无报价回退目录价，仅兼容视图参与；缺价不补。</span><span class="spacer"></span><span>共 ' + items.length + ' 项</span></div>';
+      '<div class="card-foot"><span>实价=本服拍卖报价；商店=金币商店常驻；代币=天工币等代币商店，不套用金币价；示例=无报价回退目录价，仅兼容视图参与；缺价不补。</span><span class="spacer"></span><span>共 ' + items.length + ' 项</span></div>';
     }
     html += '</section>';
 
@@ -1707,7 +1720,7 @@
     html += '<div class="grid section-gap"><section class="card col-12"><div class="card-head"><div><h2 class="card-title">八技艺横评</h2><p class="card-sub">' + (strategy === 'gold' ? '同一收益比档位，按合计收益从高到低排序' : '仅按总精力（省心策略按次数）从少到多排序') + '</p></div></div><div class="table-wrap"><table class="data compact"><thead><tr><th>#</th><th>技艺</th><th class="num">总精力</th><th class="num">次数</th>' + (strategy === 'gold' ? '<th class="num">突破材料</th><th class="num">合计收益</th>' : '') + '</tr></thead><tbody>' + sum.map(function (x, i) { return '<tr class="clickable" data-bt-skill="' + U.esc(x.skillId) + '" tabindex="0"><td>' + (x.enough ? i + 1 : '待补全') + '</td><td>' + U.esc(x.name) + '</td><td class="num">' + U.fmtInt(x.energy) + '</td><td class="num">' + U.fmtInt(x.crafts) + '</td>' + (strategy === 'gold' ? '<td class="num">' + U.fmt(x.gateCost, 0) + '</td><td class="num">' + btProfit(x.total) + '</td>' : '') + '</tr>'; }).join('') + '</tbody></table></div></section></div>';
 
     html += '<div class="grid section-gap"><section class="card col-12"><div class="card-body">' +
-      notice('经验模型：' + U.esc(meta.expModel.description) + '。暂按八技艺共用门槛，非观测等级及技艺间差异尚未核实，可能影响制作次数、路线及收益；采集经验按 ' + U.fmtInt(meta.gatherExp) + ' 估算。突破材料与门槛来自 JX3BOX 攻略与成就库，配方数据来自技艺接口，优先使用本服脚本 JX3BOX 报价，无报价不使用手动价、示例价或跨服回退；产出按拍卖价成交估算，未计市场深度与暴击，量产会压低实际成交价。', 'info') +
+      notice('经验模型：' + U.esc(meta.expModel.description) + '。暂按八技艺共用门槛，非观测等级及技艺间差异尚未核实，可能影响制作次数、路线及收益；采集经验按 ' + U.fmtInt(meta.gatherExp) + ' 估算。突破材料与门槛来自 JX3BOX 攻略与成就库，配方数据来自技艺接口，优先使用本服脚本 JX3BOX 报价；你开启「固定」或手动校准过的物品按你的价格计算（有价无市的品类建议设为固定价），无报价时不使用示例价或跨服回退；产出按拍卖价成交估算，未计市场深度与暴击，量产会压低实际成交价。', 'info') +
       '<p class="tiny dim">数据版本 ' + U.esc(meta.version) + ' · 目录报价 ' + U.esc(String(DATA.meta.priceUpdatedAt || '')) + ' · 突破报价 ' + U.esc(String(meta.priceUpdatedAt || '')) + ' · 参考：' +
       '<span>JX3BOX 生活技艺升级攻略（离线版不打开外链）</span></p>' +
       '</div></section></div>';
@@ -4063,10 +4076,11 @@
     }
 
     html += '<div class="section-title">产物与售价<span class="line"></span></div>';
-    html += '<div class="table-wrap" style="border-top:0"><table class="data compact"><thead><tr><th>产物</th><th class="num">数量 / 掉率</th><th class="num">单价（金）</th><th class="num">税前小计</th></tr></thead><tbody>' +
+    html += '<div class="table-wrap" style="border-top:0"><table class="data compact"><thead><tr><th>产物</th><th class="num">数量 / 掉率</th><th class="num">单价（金）</th><th>固定</th><th class="num">税前小计</th></tr></thead><tbody>' +
       c.outputs.map(function (o) {
         return '<tr><td>' + U.esc(o.name) + (o.missing ? ' <span class="badge badge-warning">缺价</span>' : '') + '</td>' +
           '<td class="num">' + qtyText(o) + '</td><td class="num">' + priceInput(o.itemId, { sm: true }) + '</td>' +
+          '<td>' + fixedSwitch(o.itemId) + '</td>' +
           '<td class="num strong">' + U.fmt(o.sub, 2) + '</td></tr>';
       }).join('') + '</tbody></table></div>';
 
@@ -4075,15 +4089,27 @@
       if (!c.materials.length) {
         html += emptyState('还没有材料', '点击下方「编辑配方」添加材料。', '', 'list');
       } else {
-        html += '<div class="table-wrap" style="border-top:0"><table class="data compact"><thead><tr><th>材料</th><th class="num">数量</th><th class="num">单价（金）</th><th class="num">小计</th><th>来源</th></tr></thead><tbody>' +
+        html += '<div class="table-wrap" style="border-top:0"><table class="data compact"><thead><tr><th>材料</th><th class="num">数量</th><th class="num">单价（金）</th><th>固定</th><th class="num">小计</th><th>来源</th></tr></thead><tbody>' +
           c.materials.map(function (m) {
-            const src = m.source === 'craft'
-              ? '<span class="badge badge-info" title="按自制成本计价">自制</span>'
-              : '<span class="dim tiny">市场</span>';
+            const src = m.fixed
+              ? '<span class="badge badge-info" title="固定价 · 不随行情更新">固定</span>'
+              : m.source === 'craft'
+                ? '<span class="badge badge-info" title="按自制成本计价">自制</span>'
+                : m.vendor
+                  ? '<span class="badge badge-info" title="商店可购 · ' + U.esc(m.vendorSource || '主城商店') + ' · 按商店固定价计价">商店</span>'
+                  : m.token
+                    ? '<span class="badge badge-neutral" title="代币商店 · 不能直接用金币商店价，按行情价估算">代币</span>'
+                    : m.manual
+                      ? '<span class="badge badge-neutral" title="手动校准价优先">手动</span>'
+                      : '<span class="dim tiny">市场</span>';
             return '<tr><td>' + U.esc(m.name) + (m.missing ? ' <span class="badge badge-warning">缺价</span>' : '') + '</td>' +
               '<td class="num">' + m.qty + '</td><td class="num">' + priceInput(m.itemId, { sm: true }) + '</td>' +
+              '<td>' + fixedSwitch(m.itemId) + '</td>' +
               '<td class="num">' + U.fmt(m.sub, 2) + '</td><td>' + src + '</td></tr>';
           }).join('') + '</tbody></table></div>';
+        if (c.materials.some(function (m) { return m.fixed || m.vendor; })) {
+          html += '<p class="tiny dim" style="margin-top:8px">打开「固定」开关后，该物品按固定价计价，不随行情更新。</p>';
+        }
       }
       if (parts.length) {
         html += '<div class="section-title">成本构成<span class="line"></span></div>';
@@ -5249,6 +5275,7 @@
     if (t.matches('[data-price-item]')) {
       const itemId = t.getAttribute('data-price-item');
       const val = t.value.trim();
+      const fixed = Store.fixedPrice(itemId);
       let ok;
       if (val === '') {
         Store.clearPrice(Store.state.serverId, itemId);
@@ -5257,11 +5284,21 @@
         ok = Store.setPrice(Store.state.serverId, itemId, val);
       }
       if (!ok) {
-        toast('价格必须是非负数字', 'error');
+        toast('价格必须是大于 0 的数字', 'error');
       } else {
         const it = item(itemId);
-        toast('已更新「' + (it ? it.name : itemId) + '」价格');
+        toast(fixed ? '已更新「' + (it ? it.name : itemId) + '」固定价' : '已更新「' + (it ? it.name : itemId) + '」价格');
       }
+      setTimeout(refreshAll, 0);
+      return;
+    }
+    if (t.matches('[data-fixed-toggle]')) {
+      const itemId = t.getAttribute('data-fixed-toggle');
+      const on = !!t.checked;
+      const ok = Store.toggleFixedPrice(itemId, on);
+      const it = item(itemId);
+      if (!ok) toast('该物品没有可用价格，请先在行情页填写', 'error');
+      else toast(on ? '已将「' + (it ? it.name : itemId) + '」加入固定价' : '已取消「' + (it ? it.name : itemId) + '」固定价');
       setTimeout(refreshAll, 0);
       return;
     }
