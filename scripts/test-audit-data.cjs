@@ -29,12 +29,12 @@ const server = A.servers[SID];
 const recipeByName = (name) => (D.recipes || []).find((r) => r.name === name);
 
 assert.ok(A.meta.snapshots >= 46, '快照数应不少于 46，实际 ' + A.meta.snapshots);
-// 2026-11-29 商店价优先口径下的梦江南基线；价格快照增加后需同步复核。
-assert.equal(JSON.stringify(server.counts), JSON.stringify({ A: 14, B: 77, C: 227, feasible: 202, positive: 104 }));
-assert.equal(JSON.stringify(server.countsLocal), JSON.stringify({ A: 20, B: 74, C: 224, feasible: 205, positive: 107 }));
-assert.equal(A.servers.s_mengjiangnan.items.quote, 766);
-assert.equal(A.servers.s_mengjiangnan.items.vendor, 11);
-assert.equal(A.servers.s_mengjiangnan.items.base, 251);
+// 2026-12-01 22:07 行情快照下的梦江南基线；每次价格更新后需重新生成 audit-data 并复核这些数字。
+assert.equal(JSON.stringify(server.counts), JSON.stringify({ A: 35, B: 57, C: 226, feasible: 213, positive: 101 }));
+assert.equal(JSON.stringify(server.countsLocal), JSON.stringify({ A: 45, B: 48, C: 225, feasible: 214, positive: 102 }));
+assert.equal(A.servers.s_mengjiangnan.items.quote, 789);
+assert.equal(A.servers.s_mengjiangnan.items.vendor, 10);
+assert.equal(A.servers.s_mengjiangnan.items.base, 230);
 
 const cooking = D.recipes.filter((r) => r.skillId === 'pengren');
 assert.equal(cooking.length, 89, '烹饪应补齐到 89 条当前配方');
@@ -54,9 +54,10 @@ const gradeOf = (name) => {
   return server.recipes[r.id];
 };
 assert.equal(gradeOf('玄元星平衫').g, 'C');
-assert.ok(gradeOf('玄元星平衫').b.includes('地脉玄元'), '玄元星平衫应卡地脉玄元');
+assert.ok(gradeOf('玄元星平衫').b.includes('玄元星平衫'), '玄元星平衫产出无本服报价，应计入瓶颈');
+assert.ok(!gradeOf('玄元星平衫').b.includes('地脉玄元'), '地脉玄元已有本服报价，不再计入瓶颈');
 assert.equal(gradeOf('巴山凝神丹').g, 'A');
-assert.equal(gradeOf('苍生·絮泊磨石（疗伤）').g, 'B');
+assert.equal(gradeOf('苍生·絮泊磨石（疗伤）').g, 'A');
 assert.equal(gradeOf('定魂丹砂').g, 'C');
 assert.equal(gradeOf('归营旌').g, 'C', '跨服严格视图归营旌 C');
 assert.ok(['B', 'C'].includes(gradeOf('归营旌').gd), '跨服默认视图归营旌可为 B/C');
@@ -68,14 +69,14 @@ const rows = Object.entries(server.recipes).map(([id, r]) => {
 });
 const plan = L.plan(rows, 3000, { includeSelfCraft: false, localOnly: true });
 assert.equal(plan.energyUsed, 3000);
-assert.ok(plan.profit > 91500 && plan.profit < 95500, '本服混合组合利润 ' + plan.profit);
+assert.ok(plan.profit > 102900 && plan.profit < 107000, '本服混合组合利润 ' + plan.profit);
 
 const forge = L.plan(rows.filter((r) => r.skill === 'duanzao'), 3000, { includeSelfCraft: false, localOnly: true });
 assert.equal(forge.energyUsed, 3000);
-assert.ok(forge.profit > 40500 && forge.profit < 44000, '本服锻造利润 ' + forge.profit);
+assert.ok(forge.profit > 50700 && forge.profit < 52700, '本服锻造利润 ' + forge.profit);
 const sew = L.plan(rows.filter((r) => r.skill === 'fengren'), 3000, { includeSelfCraft: false, localOnly: true });
 assert.ok(sew.energyUsed > 2600, '本服缝纫组合应接近用满精力，实际 ' + sew.energyUsed);
-assert.ok(sew.profit > 36500 && sew.profit < 40000, '本服缝纫利润 ' + sew.profit);
+assert.ok(sew.profit > 41500 && sew.profit < 43500, '本服缝纫利润 ' + sew.profit);
 
 const coal = (D.items || []).find((i) => i.id === 'm_m_5_31993');
 assert.ok(P.vendorPrice({ quotes: {}, catalog: {} }, coal.id) > 0, '煤炭应有商店价');

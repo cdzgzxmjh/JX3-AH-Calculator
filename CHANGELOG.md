@@ -2,354 +2,298 @@
 
 由 GitHub Actions 根据最近 200 条提交自动维护；日期使用北京时间。价格更新也记录在此。
 
-## 2026-11-27 · 97a4e7b
+## 2026-12-01 · f4df100
 
 update JX3BOX prices
 
-## 2026-11-27 · c74681e
+## 2026-12-01 · ad619e6
 
 update JX3BOX prices
 
-## 2026-11-27 · 7efad83
+## 2026-12-01 · 208e0ea
 
 update JX3BOX prices
 
-## 2026-11-27 · 7c4e1b8
+## 2026-12-01 · 3025452
 
 update JX3BOX prices
 
-## 2026-11-27 · 2549036
+## 2026-12-01 · 21459ce
 
 update JX3BOX prices
 
-## 2026-11-27 · 534e0a6
+## 2026-12-01 · c72360a
 
 update JX3BOX prices
 
-## 2026-11-27 · 236da56
+## 2026-12-01 · a0d523e
 
 update JX3BOX prices
 
-## 2026-11-27 · 1763c3d
+## 2026-12-01 · 6ed5bc8
 
 update JX3BOX prices
 
-## 2026-11-27 · eec72dc
+## 2026-12-01 · f9bb8b5
 
 update JX3BOX prices
 
-## 2026-11-27 · 575f0e2
+## 2026-12-01 · 4478604
 
 update JX3BOX prices
 
-## 2026-11-27 · 59c6ae9
+## 2026-12-01 · 7e00e63
 
 update JX3BOX prices
 
-## 2026-11-27 · be57608
+## 2026-12-01 · 3d880e3
 
 update JX3BOX prices
 
-## 2026-11-27 · 855a2f6
+## 2026-12-01 · 724ccf0
 
 update JX3BOX prices
 
-## 2026-11-27 · a1e9ffd
+## 2026-12-01 · e53483b
 
 update JX3BOX prices
 
-## 2026-11-27 · 544c889
+## 2026-12-01 · ea0d6c4
 
 update JX3BOX prices
 
-## 2026-11-27 · d8e0751
+## 2026-12-01 · 5e62b09
 
 update JX3BOX prices
 
-## 2026-11-27 · ed9141a
+## 2026-12-01 · d0b366e
 
 update JX3BOX prices
 
-## 2026-11-27 · f809629
+## 2026-12-01 · 57e7dd4
 
 update JX3BOX prices
 
-## 2026-11-27 · 4d1b9bd
+## 2026-12-01 · e77c3b5
 
 update JX3BOX prices
 
-## 2026-11-27 · 56749a2
+## 2026-12-01 · e1b1f22
 
 update JX3BOX prices
 
-## 2026-11-27 · 4e3a886
+## 2026-12-01 · 2bae8cf
 
 update JX3BOX prices
 
-## 2026-11-27 · a084774
+## 2026-12-01 · ffc34c8
 
 update JX3BOX prices
 
-## 2026-11-27 · 5a43367
+## 2026-12-01 · 52d939c
 
 update JX3BOX prices
 
-## 2026-11-26 · 68c7220
+## 2026-11-30 · 09c3c5f
 
 update JX3BOX prices
 
-## 2026-11-26 · 6d7f50a
+## 2026-11-30 · 73d301c
 
 update JX3BOX prices
 
-## 2026-11-26 · 9736aca
+## 2026-11-30 · 58af66d
 
 update JX3BOX prices
 
-## 2026-11-26 · bc25bfb
+## 2026-11-30 · df3443f
 
 update JX3BOX prices
 
-## 2026-11-26 · 72d7aa8
+## 2026-11-30 · 0d005f3
 
 update JX3BOX prices
 
-## 2026-11-26 · 903243b
+## 2026-11-30 · aa18a6e
 
 update JX3BOX prices
 
-## 2026-11-26 · 0bb9e6a
+## 2026-11-30 · b53bd0d
 
 update JX3BOX prices
 
-## 2026-11-26 · 5a9a875
+## 2026-11-30 · 0163c8c
 
 update JX3BOX prices
 
-## 2026-11-26 · 8ce32cc
+## 2026-11-30 · fdc073f
 
 update JX3BOX prices
 
-## 2026-11-26 · 7b9945b
+## 2026-11-30 · 64d245c
 
 update JX3BOX prices
 
-## 2026-11-26 · a3b4fa3
+## 2026-11-30 · 11ce369
 
 update JX3BOX prices
 
-## 2026-11-26 · 34fb2b1
+## 2026-11-30 · 2b4ae6d
 
 update JX3BOX prices
 
-## 2026-11-26 · 743a425
+## 2026-11-30 · 79fc554
 
 update JX3BOX prices
 
-## 2026-11-26 · 26bd2ec
+## 2026-11-30 · 352aa0d
 
 update JX3BOX prices
 
-## 2026-11-26 · 21cf761
+## 2026-11-30 · 6442fd3
 
 update JX3BOX prices
 
-## 2026-11-26 · f50a78a
+## 2026-11-30 · bd937e5
 
 update JX3BOX prices
 
-## 2026-11-26 · 703d537
+## 2026-11-30 · c953ca4
 
 update JX3BOX prices
 
-## 2026-11-26 · a9c3bd4
+## 2026-11-30 · f2a2dd8
 
 update JX3BOX prices
 
-## 2026-11-26 · 55ffa39
+## 2026-11-30 · 3e9d305
 
 update JX3BOX prices
 
-## 2026-11-26 · 3fc9d20
+## 2026-11-30 · e3f4640
 
 update JX3BOX prices
 
-## 2026-11-26 · 8ce0cbd
+## 2026-11-30 · 4b13129
 
 update JX3BOX prices
 
-## 2026-11-26 · a2eacb9
+## 2026-11-29 · 1cfd415
 
 update JX3BOX prices
 
-## 2026-11-26 · cead9f1
+## 2026-11-29 · b6b72a5
 
 update JX3BOX prices
 
-## 2026-11-25 · 92fb68a
+## 2026-11-29 · bb580d3
 
 update JX3BOX prices
 
-## 2026-11-25 · fe7b44c
+## 2026-11-29 · c486024
 
 update JX3BOX prices
 
-## 2026-11-25 · 1a3be4b
+## 2026-11-29 · 01fee5b
 
 update JX3BOX prices
 
-## 2026-11-25 · a6a8db7
+## 2026-11-29 · 91305a6
 
 update JX3BOX prices
 
-## 2026-11-25 · 50ac411
+## 2026-11-29 · c987de6
 
 update JX3BOX prices
 
-## 2026-11-25 · 7b0791e
+## 2026-11-29 · 17bd8f5
 
 update JX3BOX prices
 
-## 2026-11-25 · 5c0f119
+## 2026-11-29 · 5a2c34c
 
 update JX3BOX prices
 
-## 2026-11-25 · a611cd0
+## 2026-11-29 · 6eb94b1
 
 update JX3BOX prices
 
-## 2026-11-25 · ec3d8f9
+## 2026-11-29 · 20ca1b4
 
 update JX3BOX prices
 
-## 2026-11-25 · 5ce174c
+## 2026-11-29 · 3fe6f15
 
 update JX3BOX prices
 
-## 2026-11-25 · 86f48b2
+## 2026-11-29 · 0dcfa19
 
 update JX3BOX prices
 
-## 2026-11-25 · 3f536f8
+## 2026-11-29 · f00f260
 
 update JX3BOX prices
 
-## 2026-11-25 · 0c004e9
+## 2026-11-29 · 65ce3cc
 
 update JX3BOX prices
 
-## 2026-11-25 · 011183c
+## 2026-11-29 · c0da8e1
 
 update JX3BOX prices
 
-## 2026-11-25 · d4a824d
+## 2026-11-29 · d756bc4
 
-同步网页可做评级、物品搜索与经验口径
-
-- 从网页审计生成 318 配方 × 17 服的 A/B/C/G 评级串，替代原来的覆盖+利润近似
-- 今日/排行/精力分析默认只看可做+谨慎并可切全部；技艺默认全部并可切可做/谨慎
-- 新增可搜索 ItemPicker，用于走势物品与配方产物/材料选择
-- 突破页新增 30→50 经验/精力三口径：合计经验、1 精力=2 经验折算、配方取整实际
-- 走势涨跌榜增加全部/上涨/下跌切换与加载更多；历史节点支持 CSV
-- 同步最新 139 快照审计数据；主包 1.58MB，13 页 / 5 Tab 验收通过
-
-## 2026-11-25 · bdc04ee
-
-区服趋势移动端提速并校准 30→50 经验表
-
-- 区服趋势物品视角：目录只排序一次并复用中文字符串排序器、物品颜色一次建表、17 个区服 view 局部复用、选择器展开时懒渲染；物品视角点击从约 5s 降到 1s 内（4× CPU 降频测试）。\\n\\n突破升级：30→50 改用采集/制造两张实测经验表（采集 35,840、制造 48,580），30 级后统一 1 精力=2 经验；制造表被遮挡的 8 行按合计与相邻差值推定。
-
-## 2026-11-25 · 9ae0374
-
-update JX3BOX prices
-
-## 2026-11-25 · 057032f
-
-update JX3BOX prices
-
-## 2026-11-25 · df098ad
-
-小程序二级页统一 v2 布局
-
-- 配方详情：结论 + 4 KPI + 产物/材料分区 + 成本构成 + 吸底编辑
-- 突破升级：v2 头图、横向技艺 chips、缺价时提示切精力优先
-- 物价走势：v2 分段筛选、玻璃卡、两行涨跌榜与历史节点、CSV 复制
-- 补全 dist 中突破/五行石/公式页与深色 Tab 图标，避免产物缺页
-
-## 2026-11-25 · 395ed74
-
-update JX3BOX prices
-
-## 2026-11-25 · 60e360a
-
-update JX3BOX prices
-
-## 2026-11-25 · 5f04fcc
-
-更新小程序重构后的页面截图
-
-## 2026-11-25 · f41a421
-
-小程序页面重构为 5 Tab 并新增精力收益分析
-
-- 今日改为总览：结论句、4 KPI、满精力方案、Top10、技艺横评与分析入口
-- 生活技艺与行情升为一级 Tab；新增精力收益分析（A/B/C 评级、组合、散点、双制品对比、完整表、CSV）
-- 搜索与筛选改为吸底搜索 + 底部弹层；触控热区、输入字号、按压反馈按手机重做
-- 应用 emilkowalski/skills 的 mobile-native / emil-design-eng / apple-design / break-ui 规则
-- 数据同步到 1117 物品 / 339 配方；微信主包 1.55MB，13 页 / 5 Tab 验收通过
-
-## 2026-11-25 · 01dbad0
-
 update JX3BOX prices
 
-## 2026-11-25 · 491b53a
+## 2026-11-29 · 7bfca78
 
 update JX3BOX prices
 
-## 2026-11-25 · 3c4d7ad
+## 2026-11-29 · 5ecaf79
 
 update JX3BOX prices
 
-## 2026-11-25 · 74624f8
+## 2026-11-29 · 3e32d7d
 
 update JX3BOX prices
 
-## 2026-11-25 · d204c83
+## 2026-11-29 · e1fc7f1
 
 update JX3BOX prices
 
-## 2026-11-25 · fb3a09b
+## 2026-11-29 · 8d9f1c9
 
 update JX3BOX prices
 
-## 2026-11-25 · da062b7
+## 2026-11-29 · 4378a47
 
 update JX3BOX prices
 
-## 2026-11-25 · e1a1ee9
+## 2026-11-29 · 7faa402
 
 update JX3BOX prices
 
-## 2026-11-25 · bed0f12
+## 2026-11-29 · c815f14
 
 update JX3BOX prices
 
-## 2026-11-25 · d98b110
+## 2026-11-29 · f600e15
 
 update JX3BOX prices
 
-## 2026-11-25 · 5f5080c
+## 2026-11-28 · 43cc677
 
 update JX3BOX prices
 
-## 2026-11-25 · 3994cec
+## 2026-11-28 · ea3e46c
 
 update JX3BOX prices
 
-## 2026-11-25 · 52f8e86
+## 2026-11-28 · cc7c6b2
 
 update JX3BOX prices
 
-## 2026-11-25 · ed0ac12
+## 2026-11-28 · 0dd367e
 
 update JX3BOX prices

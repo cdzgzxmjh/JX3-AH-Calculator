@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "timezone": "Asia/Shanghai",
-  "updatedAt": "2026-12-01T21:08:52+08:00",
+  "updatedAt": "2026-12-01T22:07:50+08:00",
   "catalogVersion": "v3.9-medicine",
   "itemCount": 1117,
   "servers": [
@@ -194,20 +194,20 @@
     {
       "date": "2026-11-27",
       "file": "days/2026-11-27.json",
-      "points": 25,
+      "points": 26,
       "baseAt": "2026-11-27T00:09:01+08:00",
-      "lastAt": "2026-11-27T23:09:25+08:00",
+      "lastAt": "2026-11-27T23:37:57+08:00",
       "catalogVersion": "v3.9-medicine",
       "itemCount": 1117,
       "compacted": false,
-      "bytes": 534532
+      "bytes": 535297
     },
     {
       "date": "2026-11-28",
       "file": "days/2026-11-28.json",
       "points": 24,
-      "baseAt": "2026-11-28T00:09:22+08:00",
-      "lastAt": "2026-11-28T23:09:06+08:00",
+      "baseAt": "2026-11-28T00:07:56+08:00",
+      "lastAt": "2026-11-28T23:07:42+08:00",
       "catalogVersion": "v3.9-medicine",
       "itemCount": 1117,
       "compacted": false,
@@ -217,34 +217,34 @@
       "date": "2026-11-29",
       "file": "days/2026-11-29.json",
       "points": 26,
-      "baseAt": "2026-11-29T00:08:50+08:00",
-      "lastAt": "2026-11-29T23:09:04+08:00",
+      "baseAt": "2026-11-29T00:07:35+08:00",
+      "lastAt": "2026-11-29T23:07:41+08:00",
       "catalogVersion": "v3.9-medicine",
       "itemCount": 1117,
       "compacted": false,
-      "bytes": 558223
+      "bytes": 557063
     },
     {
       "date": "2026-11-30",
       "file": "days/2026-11-30.json",
-      "points": 22,
-      "baseAt": "2026-11-30T00:08:59+08:00",
-      "lastAt": "2026-11-30T23:09:16+08:00",
+      "points": 21,
+      "baseAt": "2026-11-30T00:07:43+08:00",
+      "lastAt": "2026-11-30T23:07:49+08:00",
       "catalogVersion": "v3.9-medicine",
       "itemCount": 1117,
       "compacted": false,
-      "bytes": 542019
+      "bytes": 540252
     },
     {
       "date": "2026-12-01",
       "file": "days/2026-12-01.json",
-      "points": 23,
-      "baseAt": "2026-12-01T00:09:19+08:00",
-      "lastAt": "2026-12-01T21:08:52+08:00",
+      "points": 24,
+      "baseAt": "2026-12-01T00:07:47+08:00",
+      "lastAt": "2026-12-01T22:07:50+08:00",
       "catalogVersion": "v3.9-medicine",
       "itemCount": 1117,
       "compacted": false,
-      "bytes": 504044
+      "bytes": 534069
     }
   ]
 }
