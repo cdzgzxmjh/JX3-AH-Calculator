@@ -25,7 +25,8 @@ const MAX_DAYS = 2;
 // 主包顶到 1.6MB+，只保留最近 8 个更新点 + 基准点，足够看方向与区间。
 const MAX_SAMPLES = 8;
 // 主包代码质量预算 1.5MB；云端历史保留 7 天，内置兜底只保留能装下的天数。
-const MAX_BYTES = 240 * 1024;
+// 2026-12-01：目录扩到 561 项后单日已到 240.5KB，预算放宽到 256KB（仍只保留 1 天）。
+const MAX_BYTES = 256 * 1024;
 
 if (!fs.existsSync(path.join(sourceDir, 'index.json'))) {
   throw new Error('缺少 data/price-history/index.json');
