@@ -73,6 +73,12 @@ function createBreakthrough(BT, catalog, getState) {
     if (manualV > 0) return { v: manualV, src: 'manual', fixed: false, at: Number(manual.t) || null };
     return null;
   }
+  // 目录 id 形如 m_x_5_71283，末段就是 JX3BOX 道具 key；与突破道具 k 相同即可确认是同一物品。
+  // 旧逻辑只认 QUOTE_KEYS（名字映射覆盖不全），会把有当日报价的物品误退回旧快照。
+  function catalogKeyOf(item) {
+    const m = item && String(item.id || '').match(/^m_[a-z]+_(.+)$/);
+    return m ? m[1] : '';
+  }
   function priceOfIndex(idx, serverId) {
     serverId = serverId || getState().serverId;
     const canon = byName[itemOf(idx).n];
@@ -80,8 +86,9 @@ function createBreakthrough(BT, catalog, getState) {
     if (user) return user;
     const primary = catalog.serverPrices && catalog.serverPrices[serverId];
     const v = canon && primary && primary[canon.id];
-    // 同名道具可能属于不同物品表；目录脚本使用的 key 必须与突破道具一致。
-    if (v > 0 && QUOTE_KEYS[itemOf(idx).n] === itemOf(idx).k) return { v: v, src: 'catalog-jx3box', at: catalog.meta.priceUpdatedAt };
+    // 同名道具可能属于不同物品表；name→key 映射或目录 id 后缀命中突破 k 才算同一物品。
+    const k = itemOf(idx).k;
+    if (v > 0 && k && (QUOTE_KEYS[itemOf(idx).n] === k || catalogKeyOf(canon) === k)) return { v: v, src: 'catalog-jx3box', at: catalog.meta.priceUpdatedAt };
     const snap = (BT.prices[serverId] || [])[idx];
     if (snap > 0) return { v: snap, src: 'breakthrough-jx3box', at: META.priceUpdatedAt };
     return { v: null, src: 'missing', at: null };

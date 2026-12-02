@@ -119,6 +119,19 @@ function fixture() {
   near(manualMin.levels[0].econ.mats[0].unit, 7, 'the min basis still compares self-craft for manual prices');
 }
 {
+  // 目录 id 后缀就是 JX3BOX key：QUOTE_KEYS 未收录该名字时，仍应使用当日报价，而不是旧快照。
+  const name = '测试·同key后缀';
+  const makeCat = (id, quote) => ({ meta: { priceUpdatedAt: '2026-12-02T00:00:00+08:00' }, items: [{ id, name }], skills: [], serverPrices: { test: { [id]: quote } } });
+  const bt = { meta: { levelCap: 50, expModel: { base: 500, step: 25 } }, items: [{ n: name, k: '9_999999' }], recipes: [], gates: {}, prices: { test: [99] } };
+  const getState = () => ({ serverId: 'test', settings: { basis: 'market', taxRate: .05 } });
+  const same = createModel(bt, makeCat('m_x_9_999999', 12), getState);
+  assert.equal(same.priceOfIndex(0).v, 12, 'catalog id suffix matching the breakthrough key must use the current quote');
+  assert.equal(same.priceOfIndex(0).src, 'catalog-jx3box');
+  const other = createModel(bt, makeCat('m_x_9_888888', 12), getState);
+  assert.equal(other.priceOfIndex(0).v, 99, 'a different catalog key must not borrow the quote');
+  assert.equal(other.priceOfIndex(0).src, 'breakthrough-jx3box');
+}
+{
   const { model, bt } = fixture();
   bt.recipes[0].o[0] = [1, 1, 5, .5];
   bt.recipes.splice(1);
