@@ -2,6 +2,10 @@
 
 由 GitHub Actions 根据最近 200 条提交自动维护；日期使用北京时间。价格更新也记录在此。
 
+## 2026-12-02 · b8be3a5
+
+update JX3BOX prices
+
 ## 2026-12-02 · 31683e2
 
 update JX3BOX prices
@@ -417,9 +421,5 @@ update JX3BOX prices
 update JX3BOX prices
 
 ## 2026-11-30 · 79fc554
-
-update JX3BOX prices
-
-## 2026-11-30 · 8de564a
 
 update JX3BOX prices
