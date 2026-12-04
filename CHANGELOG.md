@@ -323,7 +323,3 @@ update JX3BOX prices
 - 突破升级页取价改为 固定价 \> 手动校准价 \> 本服 JX3BOX 报价；「取最低」口径下固定价不再被自制成本顶掉
 - 突破概览显示「按你的价格计算 N 项」，页脚价格口径说明同步更新；有价无市品类可设固定价后重算收益
 - 新增 test-fixed-prices / test-vendor-pricing，突破模型补用户价格用例并同步网页/小工具副本
-
-## 2026-12-01 · 04195aa
-
-update JX3BOX prices
