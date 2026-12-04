@@ -301,7 +301,3 @@ update JX3BOX prices
 ## 2026-12-01 · afacd51
 
 release: 固定价管理与突破页价格口径
-
-## 2026-12-01 · f3183c9
-
-update JX3BOX prices
