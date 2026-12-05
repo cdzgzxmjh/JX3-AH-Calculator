@@ -127,7 +127,7 @@ function fixture() {
   near(r.levels[0].econ.outs[0].qty, 30, '突破产出应叠加普通修正与暴击率');
 }
 {
-  // 采集金币最优：固定价必须参与采集点比较；精力最优仍按等级递进。
+  // 神农固定路线（2026-12-05）：甘草固定价再高也不改路线，金币/精力都走木料→鱼腥草。
   const state = {
     serverId: catalog.servers[0].id,
     settings: { basis: 'market', taxRate: .05 },
@@ -135,13 +135,11 @@ function fixture() {
     fixedPrices: { gancao: { v: 10000, source: '手动' } }
   };
   const model = createModel(data, catalog, () => state);
-  const gold = model.analyze('shennong', 'gold', 'mid');
-  const energy = model.analyze('shennong', 'energy', 'mid');
-  const gold10 = gold.levels.find((x) => x.from === 10);
-  const energy10 = energy.levels.find((x) => x.from === 10);
-  assert.equal(gold10.name, '神农·甘草', '采集金币最优应使用固定价最高的甘草');
-  assert.notEqual(gold10.name, energy10.name, '金币最优与精力最优在采集上应能不同');
-  assert.ok(gold.totals.total > energy.totals.total, '固定价甘草应提高金币路线收益');
+  for (const strategy of ['gold', 'energy']) {
+    const r = model.analyze('shennong', strategy, 'mid');
+    assert.match(r.levels.find((x) => x.from === 10).name, /木料/, '固定路线下 1–30 级只采木料');
+    assert.match(r.levels.find((x) => x.from === 40).name, /鱼腥草/, '固定路线下 31–50 级只采鱼腥草');
+  }
 }
 {
   // 目录 id 后缀就是 JX3BOX key：QUOTE_KEYS 未收录该名字时，仍应使用当日报价，而不是旧快照。
@@ -277,6 +275,22 @@ assert.deepEqual(data.meta.expModel, experienceModel, 'regeneration must retain 
   assert.equal(customModel.expToNext(1), 255);
   custom.meta.expModel.observations[1].level = 1;
   assert.throws(() => createModel(custom, catalog, () => ({})), /Invalid experience observations/);
+}
+{
+  // 神农 / 采金固定采集路线：1–30 木料·铜矿，31–50 鱼腥草·金沙（2026-12-05 用户指定）
+  const state = { serverId: catalog.servers[0].id, settings: { basis: 'market', taxRate: 0.05 } };
+  const model = createModel(data, catalog, () => state);
+  const routeAt = (skill, from, strategy) => {
+    const row = model.analyze(skill, strategy).levels.find((item) => item.from === from);
+    assert.ok(row, `${skill} 缺少 ${from} 级路线`);
+    return row;
+  };
+  for (const strategy of ['energy', 'gold']) {
+    for (const from of [1, 29, 30]) assert.match(routeAt('shennong', from, strategy).name, /木料/, `神农 ${from} 级应采木料`);
+    for (const from of [31, 32, 49]) assert.match(routeAt('shennong', from, strategy).name, /鱼腥草/, `神农 ${from} 级应采鱼腥草`);
+    for (const from of [1, 29, 30]) assert.match(routeAt('caijin', from, strategy).name, /铜矿/, `采金 ${from} 级应采铜矿`);
+    for (const from of [31, 32, 49]) assert.match(routeAt('caijin', from, strategy).name, /金沙/, `采金 ${from} 级应采金沙`);
+  }
 }
 let cases = 0;
 for (const server of catalog.servers) {

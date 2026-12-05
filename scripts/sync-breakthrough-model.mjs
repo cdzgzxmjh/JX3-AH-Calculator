@@ -10,7 +10,7 @@ for (const path of ['assets/breakthrough-model.js', 'minitool/assets/breakthroug
 
 // 只更新经验元数据，保留配方、物品索引、各服报价及报价时间。
 const expModel = JSON.parse(fs.readFileSync(new URL('miniapp/src/shared/experience-model.json', root)));
-const disclaimer = '突破任务为30/35/40/45级晋秩，无独立50级任务。1→30 级使用用户实测的共用逐级经验表；30→50 级分采集/制造两张实测表（采集 30→50 合计 35,840、制造 48,580）。30 级后采集与制造统一按 1 精力=2 经验换算（30 级前采集仍按 40 精力=128 经验），不再使用旧的单次经验估算。庖丁按实测秒刷点：1–30 级用西湖草龟/成都雌鹿，30–50 级用黑山羊。制造表 41→42 至 48→49 有 8 行被贴纸遮挡，按合计与相邻 640 差值推定；任务脚本奖励未计入收益。';
+const disclaimer = '突破任务为30/35/40/45级晋秩，无独立50级任务。1→30 级使用用户实测的共用逐级经验表；30→50 级分采集/制造两张实测表（采集 30→50 合计 35,840、制造 48,580）。30 级后采集与制造统一按 1 精力=2 经验换算（30 级前采集仍按 40 精力=128 经验），不再使用旧的单次经验估算。庖丁按实测秒刷点：1–30 级用西湖草龟/成都雌鹿，30–50 级用黑山羊。制造表 41→42 至 48→49 有 8 行被贴纸遮挡，按合计与相邻 640 差值推定；任务脚本奖励未计入收益。神农 1–30 级采木料、31–50 级采鱼腥草；采金 1–30 级采铜矿、31–50 级采金沙。';
 for (const file of ['miniapp/src/shared/breakthrough.json', 'assets/breakthrough-data.js', 'minitool/assets/breakthrough-data.js']) {
   const url = new URL(file, root);
   const existing = fs.readFileSync(url, 'utf8');
@@ -40,11 +40,23 @@ for (const file of ['miniapp/src/shared/breakthrough.json', 'assets/breakthrough
       { name: '川贝', energy: 40, level: 15 }
     ]
   };
-  // 庖丁实测秒刷点：1–30 用西湖草龟/成都雌鹿，30–50 用黑山羊
+  // 固定采集路线：
+  //   庖丁：1–30 西湖草龟/成都雌鹿，30–50 黑山羊
+  //   神农：1–30 木料，31–50 鱼腥草
+  //   采金：1–30 铜矿，31–50 金沙
+  // to 为开区间：木料/铜矿 to:31 覆盖 1→30 的升级段，31 级起切鱼腥草/金沙。
   data.meta.gatherPlans = {
     paoding: [
       { from: 1, to: 30, points: [{ name: '西湖草龟', energy: 40 }, { name: '成都雌鹿', energy: 40 }] },
       { from: 30, to: 50, points: [{ name: '黑山羊', energy: 40 }] }
+    ],
+    shennong: [
+      { from: 1, to: 31, points: [{ name: '木料', energy: 40, level: 1 }] },
+      { from: 31, to: 50, points: [{ name: '鱼腥草', energy: 40 }] }
+    ],
+    caijin: [
+      { from: 1, to: 31, points: [{ name: '铜矿', energy: 40 }] },
+      { from: 31, to: 50, points: [{ name: '金沙', energy: 40 }] }
     ]
   };
   data.meta.disclaimer = disclaimer;
