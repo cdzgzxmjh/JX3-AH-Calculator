@@ -271,8 +271,11 @@ export function rowsOf(state, opts) {
     const tier = tierOf(recipe.tier);
     const outputNames = recipe.outputs.map(function (o) {
       const item = findItem(state, o.item);
-      const q = o.qtyMin != null && o.qtyMax != null && o.qtyMax > o.qtyMin
-        ? o.qtyMin + '~' + o.qtyMax
+      const isRange = o.qtyMin != null && o.qtyMax != null && o.qtyMax > o.qtyMin;
+      const avg = isRange ? (Number(o.qtyMin) + Number(o.qtyMax)) / 2 : Number(o.qty);
+      const avgText = Number.isInteger(avg) ? String(avg) : avg.toFixed(1);
+      const q = isRange
+        ? o.qtyMin + '~' + o.qtyMax + '（均 ' + avgText + '）'
         : (o.qty > 1 ? String(o.qty) : '');
       const chance = o.chance == null ? 1 : Number(o.chance);
       const c = chance < 0.999 ? '（' + (chance * 100).toFixed(chance < 0.1 ? 1 : 0) + '%）' : '';

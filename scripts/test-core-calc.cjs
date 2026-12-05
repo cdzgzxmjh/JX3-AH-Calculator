@@ -26,6 +26,21 @@ const near = (a, b, msg) => assert.ok(Math.abs(a - b) < 1e-6, `${msg || ''} ${a}
 C.Store.init();
 const SID = C.Store.state.serverId;
 
+// 0. 数据层：JX3BOX 区间产出默认平均产量必须落在 Min~Max 中点。
+{
+  let ranges = 0;
+  D.recipes.forEach(function (r) {
+    (r.outputs || []).forEach(function (o) {
+      if (o.qtyMin != null && o.qtyMax != null && o.qtyMax > o.qtyMin) {
+        ranges++;
+        near(o.qty, (Number(o.qtyMin) + Number(o.qtyMax)) / 2, '数据 qty 应为区间中点：' + r.name);
+      }
+    });
+  });
+  assert.equal(ranges, 169, '当前目录应有 169 个区间产物');
+  assert.match(D.meta.seedVersion, /^v3\.10-output-midpoint/, 'seedVersion 应升级以迁移已有本地配方');
+}
+
 // 1. 区间产量：2~3 必须按 2.5 计，不能按数据里的 qty=2 计。
 {
   const r = D.recipes.find((x) => x.name === '酱料');
@@ -87,6 +102,40 @@ const SID = C.Store.state.serverId;
   assert.ok(stats.fixed >= 40, '默认固定价至少 40 项');
   assert.ok(stats.user + stats.fixed <= stats.total, '已定价不超过总数');
   assert.ok(stats.calibrated > 0, '已定价比例大于 0');
+}
+
+// 6. 旧存档升级后应拿到新目录的中点产量，并保留固定价。
+{
+  const old = JSON.parse(JSON.stringify(C.Store.state));
+  old.seedVersion = 'v3.9-medicine-2026-11-22';
+  const oldSauce = old.recipes.find(function (r) { return r.name === '酱料'; });
+  if (oldSauce && oldSauce.outputs[0]) oldSauce.outputs[0].qty = 2;
+  old.fixedPrices = { gancao: { v: 12.34, source: '手动' } };
+  const migrated = C.Store.normalize(old);
+  const sauce = migrated.recipes.find(function (r) { return r.name === '酱料'; });
+  near(sauce.outputs[0].qty, 2.5, '旧存档迁移后酱料平均产量应为 2.5');
+  near(migrated.fixedPrices.gancao.v, 12.34, '迁移应保留固定价');
+}
+
+// 7. 小工具/小程序目录同样必须是区间中点，避免端间默认产量不一致。
+{
+  const checkData = function (data, label) {
+    let ranges = 0;
+    (data.recipes || []).forEach(function (r) {
+      (r.outputs || []).forEach(function (o) {
+        if (o.qtyMin != null && o.qtyMax != null && o.qtyMax > o.qtyMin) {
+          ranges++;
+          near(o.qty, (Number(o.qtyMin) + Number(o.qtyMax)) / 2, label + ' 区间中点：' + r.name);
+        }
+      });
+    });
+    assert.equal(ranges, 169, label + ' 应有 169 个区间产物');
+  };
+  const miniSandbox = { window: {} };
+  vm.createContext(miniSandbox);
+  vm.runInContext(fs.readFileSync(path.join(ROOT, 'minitool/assets/data.js'), 'utf8'), miniSandbox);
+  checkData(miniSandbox.window.JX3Data, 'minitool');
+  checkData(JSON.parse(fs.readFileSync(path.join(ROOT, 'miniapp/src/shared/catalog.json'), 'utf8')), 'miniapp');
 }
 
 console.log('PASS: core range qty, chance, fixed prices, stats');

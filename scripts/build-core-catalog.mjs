@@ -233,7 +233,8 @@ async function main() {
     const materials = mats.map((m) => ({ item: keyToItemId.get(m.key), qty: m.qty })).filter((m) => m.item);
     const outputs = outs.map((o) => ({
       item: keyToItemId.get(o.key),
-      qty: o.qtyMin,
+      // qty 是期望平均产量；JX3BOX 的 Min~Max 区间取中点（暴击额外产出未计入）。
+      qty: (Number(o.qtyMin) + Number(o.qtyMax)) / 2,
       qtyMin: o.qtyMin,
       qtyMax: o.qtyMax,
       ...(o.chance < 1 ? { chance: o.chance } : {}),
@@ -322,8 +323,8 @@ async function main() {
     }
   }
 
-  data.meta.catalogVersion = 'v3.7';
-  data.meta.seedVersion = 'v3.7-core-b-' + DATE;
+  data.meta.catalogVersion = 'v3.10-output-midpoint';
+  data.meta.seedVersion = 'v3.10-output-midpoint-' + DATE;
   data.meta.updatedAt = DATE;
   data.meta.verifiedAt = DATE;
   data.meta.sources = data.meta.sources || [];

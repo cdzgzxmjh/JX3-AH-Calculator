@@ -148,7 +148,10 @@ async function main() {
     const p = points(r);
     const materials = p.mats.map((x) => ({ item: keyToItem.get(x.key), qty: x.qty })).filter((x) => x.item);
     const outputs = p.outs.map((x) => ({
-      item: keyToItem.get(x.key), qty: x.qtyMin, qtyMin: x.qtyMin, qtyMax: x.qtyMax,
+      item: keyToItem.get(x.key),
+      // qty 是期望平均产量；JX3BOX 的 Min~Max 区间取中点（暴击额外产出未计入）。
+      qty: (Number(x.qtyMin) + Number(x.qtyMax)) / 2,
+      qtyMin: x.qtyMin, qtyMax: x.qtyMax,
       ...(x.chance < 1 ? { chance: x.chance } : {})
     })).filter((x) => x.item);
     if (!materials.length || !outputs.length) continue;
@@ -183,8 +186,8 @@ async function main() {
       added++;
     }
   }
-  data.meta.catalogVersion = 'v3.9-cooking';
-  data.meta.seedVersion = 'v3.9-cooking-' + DATE;
+  data.meta.catalogVersion = 'v3.10-output-midpoint';
+  data.meta.seedVersion = 'v3.10-output-midpoint-' + DATE;
   data.meta.updatedAt = DATE;
   data.meta.verifiedAt = DATE;
   data.meta.sources = data.meta.sources || [];

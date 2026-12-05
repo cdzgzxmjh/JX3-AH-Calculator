@@ -1,6 +1,6 @@
 /* =========================================================================
    剑网三物价助手 · 苍生铸世 50 级生活技艺数据
-   数据版本：v3.9-medicine（2026-11-22）
+   数据版本：v3.10-output-midpoint（产量口径修复 2026-12-05）
    价格修订：2026-12-05T19:09:24+08:00 · JX3BOX 全服拍卖
    配方：318 条制造 + 21 条采集
    行情：1117 个物品 · 分类 10 个
@@ -12,8 +12,8 @@ window.JX3Data = {
     "expansion": "苍生铸世",
     "levelCap": 50,
     "version": "苍生铸世 · 50 级",
-    "catalogVersion": "v3.9-medicine",
-    "seedVersion": "v3.9-medicine-2026-11-22",
+    "catalogVersion": "v3.10-output-midpoint",
+    "seedVersion": "v3.10-output-midpoint-2026-12-05",
     "updatedAt": "2026-11-22",
     "verifiedAt": "2026-11-22",
     "disclaimer": "制造配方与采集产出名称来自 JX3BOX 当前版本数据；采集按目标材料 + 稀有副产物掉率折算期望产值，稀有掉率为示例。各服务器价格由 scripts/update-jx3-prices.mjs 从 JX3BOX 拍卖自动更新；样本不足、无报价或异常高值回退梦江南示例价，请以本服交易行为准。",
@@ -20153,7 +20153,7 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "lucai",
-          "qty": 10,
+          "qty": 11.5,
           "qtyMin": 10,
           "qtyMax": 13
         }
@@ -20197,7 +20197,7 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_m_5_71293",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3
         }
@@ -20241,7 +20241,7 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_m_5_71292",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3
         }
@@ -20285,7 +20285,7 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_m_5_71281",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3,
           "chance": 0.9499998092651367
@@ -20337,7 +20337,7 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_m_5_71277",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3
         }
@@ -20477,7 +20477,7 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_m_5_89969",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3
         }
@@ -20521,7 +20521,7 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_m_5_89970",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3
         }
@@ -20565,7 +20565,7 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_m_5_89971",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3
         }
@@ -20609,7 +20609,7 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_m_5_5270",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3
         }
@@ -20645,7 +20645,7 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_m_5_5269",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3
         }
@@ -20677,7 +20677,7 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_m_5_31013",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3
         }
@@ -20717,7 +20717,7 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_m_5_31012",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3
         }
@@ -20997,14 +20997,14 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_m_5_89352",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3,
           "chance": 0.9600000381469727
         },
         {
           "item": "m_x_5_89358",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3,
           "chance": 0.039999961853027344
@@ -21049,14 +21049,14 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_m_5_89350",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3,
           "chance": 0.9600000381469727
         },
         {
           "item": "m_x_5_89356",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3,
           "chance": 0.039999961853027344
@@ -21101,7 +21101,7 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_m_5_71269",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3
         }
@@ -21145,14 +21145,14 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_m_5_89346",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3,
           "chance": 0.9600000381469727
         },
         {
           "item": "m_x_5_89347",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3,
           "chance": 0.039999961853027344
@@ -21197,7 +21197,7 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_m_5_89348",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3
         }
@@ -21237,7 +21237,7 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_m_5_71285",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3
         }
@@ -21281,7 +21281,7 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "jieyuan_dan",
-          "qty": 1,
+          "qty": 1.5,
           "qtyMin": 1,
           "qtyMax": 2
         }
@@ -21325,7 +21325,7 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_m_5_89324",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3
         }
@@ -21369,7 +21369,7 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_m_5_71241",
-          "qty": 3,
+          "qty": 3.5,
           "qtyMin": 3,
           "qtyMax": 4
         }
@@ -21413,7 +21413,7 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_m_5_71240",
-          "qty": 3,
+          "qty": 3.5,
           "qtyMin": 3,
           "qtyMax": 4
         }
@@ -21457,7 +21457,7 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_m_5_71266",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3
         }
@@ -21501,14 +21501,14 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_m_5_89333",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3,
           "chance": 0.9600000381469727
         },
         {
           "item": "m_x_5_89339",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3,
           "chance": 0.039999961853027344
@@ -21553,7 +21553,7 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_m_5_71267",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3
         }
@@ -21641,7 +21641,7 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_m_5_31100",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3
         }
@@ -21685,7 +21685,7 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_m_5_89973",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3
         }
@@ -21729,7 +21729,7 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_m_5_89974",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3
         }
@@ -21773,7 +21773,7 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "yaoyin",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3
         }
@@ -21817,14 +21817,14 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_m_5_89322",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3,
           "chance": 0.9600000381469727
         },
         {
           "item": "m_x_5_89323",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3,
           "chance": 0.039999961853027344
@@ -21905,7 +21905,7 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_m_5_31102",
-          "qty": 5,
+          "qty": 7.5,
           "qtyMin": 5,
           "qtyMax": 10
         }
@@ -21993,14 +21993,14 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_m_5_89328",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3,
           "chance": 0.9600000381469727
         },
         {
           "item": "m_x_5_89334",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3,
           "chance": 0.039999961853027344
@@ -22045,14 +22045,14 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_m_5_89332",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3,
           "chance": 0.9600000381469727
         },
         {
           "item": "m_x_5_89338",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3,
           "chance": 0.039999961853027344
@@ -22097,7 +22097,7 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_m_5_89340",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3
         }
@@ -22141,14 +22141,14 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_m_5_89325",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3,
           "chance": 0.9600000381469727
         },
         {
           "item": "m_x_5_89326",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3,
           "chance": 0.039999961853027344
@@ -22193,7 +22193,7 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_m_5_71258",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3
         }
@@ -22237,7 +22237,7 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_m_5_89327",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3
         }
@@ -22277,7 +22277,7 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "juling_chou",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3
         }
@@ -22437,14 +22437,14 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_m_5_89370",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3,
           "chance": 0.9600000381469727
         },
         {
           "item": "m_x_5_89374",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3,
           "chance": 0.039999961853027344
@@ -23113,14 +23113,14 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_m_5_89367",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3,
           "chance": 0.9600000381469727
         },
         {
           "item": "m_x_5_89371",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3,
           "chance": 0.039999961853027344
@@ -25620,14 +25620,14 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_x_5_89353",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3,
           "chance": 0.9600000381469727
         },
         {
           "item": "m_x_5_89359",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3,
           "chance": 0.039999961853027344
@@ -25672,14 +25672,14 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_x_5_89354",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3,
           "chance": 0.9600000381469727
         },
         {
           "item": "m_x_5_89360",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3,
           "chance": 0.039999961853027344
@@ -25932,14 +25932,14 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_x_5_89349",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3,
           "chance": 0.9600000381469727
         },
         {
           "item": "m_x_5_89355",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3,
           "chance": 0.039999961853027344
@@ -25984,14 +25984,14 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_x_5_89351",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3,
           "chance": 0.9600000381469727
         },
         {
           "item": "m_x_5_89357",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3,
           "chance": 0.039999961853027344
@@ -27142,14 +27142,14 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_x_5_89329",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3,
           "chance": 0.9600000381469727
         },
         {
           "item": "m_x_5_89335",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3,
           "chance": 0.039999961853027344
@@ -27194,14 +27194,14 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_x_5_89330",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3,
           "chance": 0.9600000381469727
         },
         {
           "item": "m_x_5_89336",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3,
           "chance": 0.039999961853027344
@@ -27246,14 +27246,14 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_x_5_89331",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3,
           "chance": 0.9600000381469727
         },
         {
           "item": "m_x_5_89337",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3,
           "chance": 0.039999961853027344
@@ -27298,14 +27298,14 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_x_5_89368",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3,
           "chance": 0.9600000381469727
         },
         {
           "item": "m_x_5_89372",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3,
           "chance": 0.039999961853027344
@@ -27346,14 +27346,14 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_x_5_89369",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3,
           "chance": 0.9600000381469727
         },
         {
           "item": "m_x_5_89373",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3,
           "chance": 0.039999961853027344
@@ -29043,7 +29043,7 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_x_10_1894",
-          "qty": 1,
+          "qty": 1.5,
           "qtyMin": 1,
           "qtyMax": 2
         }
@@ -29079,7 +29079,7 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_x_10_2229",
-          "qty": 1,
+          "qty": 1.5,
           "qtyMin": 1,
           "qtyMax": 2
         }
@@ -29487,7 +29487,7 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_x_5_5232",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3,
           "chance": 0.6499996185302734
@@ -29531,7 +29531,7 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_x_5_5230",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3,
           "chance": 0.6499996185302734
@@ -30179,7 +30179,7 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_x_5_71268",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3
         }
@@ -30223,7 +30223,7 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_x_5_71270",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3,
           "chance": 0.9499998092651367
@@ -30275,7 +30275,7 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_x_5_71271",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3
         }
@@ -30319,7 +30319,7 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_x_5_71272",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3
         }
@@ -30363,7 +30363,7 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_x_5_71273",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3
         }
@@ -30407,7 +30407,7 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_x_5_71274",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3
         }
@@ -30451,7 +30451,7 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_x_5_71275",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3
         }
@@ -30495,7 +30495,7 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_x_5_71276",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3
         }
@@ -30539,7 +30539,7 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_x_5_71278",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3
         }
@@ -30583,7 +30583,7 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_x_5_71279",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3,
           "chance": 0.9499998092651367
@@ -30635,7 +30635,7 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_x_5_71280",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3
         }
@@ -30679,7 +30679,7 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_x_5_71282",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3,
           "chance": 0.9499998092651367
@@ -30731,7 +30731,7 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_x_5_71283",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3,
           "chance": 0.9499998092651367
@@ -30783,7 +30783,7 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_x_5_71284",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3
         }
@@ -30827,7 +30827,7 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_x_5_71286",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3
         }
@@ -30871,7 +30871,7 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_x_5_71287",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3
         }
@@ -30915,7 +30915,7 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_x_5_71288",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3
         }
@@ -30959,7 +30959,7 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_x_5_71289",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3
         }
@@ -31003,7 +31003,7 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_x_5_71290",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3
         }
@@ -31047,7 +31047,7 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_x_5_71291",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3
         }
@@ -31495,7 +31495,7 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_x_5_89361",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3
         }
@@ -31535,7 +31535,7 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_x_5_89362",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3
         }
@@ -31575,7 +31575,7 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_x_5_89363",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3
         }
@@ -31615,7 +31615,7 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_x_5_89364",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3
         }
@@ -31655,7 +31655,7 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_x_5_89365",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3
         }
@@ -31695,7 +31695,7 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_x_5_89366",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3
         }
@@ -31767,7 +31767,7 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_x_5_71242",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3
         }
@@ -31811,7 +31811,7 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_x_5_71243",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3
         }
@@ -31855,7 +31855,7 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_x_5_71244",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3
         }
@@ -31899,7 +31899,7 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_x_5_71245",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3
         }
@@ -31943,7 +31943,7 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_x_5_71246",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3
         }
@@ -31987,7 +31987,7 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_x_5_71247",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3
         }
@@ -32031,7 +32031,7 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_x_5_71248",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3
         }
@@ -32075,7 +32075,7 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_x_5_71249",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3
         }
@@ -32119,7 +32119,7 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_x_5_71250",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3
         }
@@ -32163,7 +32163,7 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_x_5_71251",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3
         }
@@ -32207,7 +32207,7 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_x_5_71252",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3
         }
@@ -32251,7 +32251,7 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_x_5_71253",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3
         }
@@ -32295,7 +32295,7 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_x_5_71254",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3
         }
@@ -32339,7 +32339,7 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_x_5_71255",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3
         }
@@ -32383,7 +32383,7 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_x_5_89341",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3
         }
@@ -32427,7 +32427,7 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_x_5_89342",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3
         }
@@ -32471,7 +32471,7 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_x_5_89343",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3
         }
@@ -32515,7 +32515,7 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_x_5_89344",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3
         }
@@ -32559,7 +32559,7 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_x_5_89345",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3
         }
@@ -32603,7 +32603,7 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_x_5_89724",
-          "qty": 3,
+          "qty": 4,
           "qtyMin": 3,
           "qtyMax": 5
         }
@@ -32647,7 +32647,7 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_x_5_71256",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3
         }
@@ -32691,7 +32691,7 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_x_5_71257",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3
         }
@@ -32735,7 +32735,7 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_x_5_71259",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3
         }
@@ -32779,7 +32779,7 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_x_5_71260",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3
         }
@@ -32823,7 +32823,7 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_x_5_71261",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3
         }
@@ -32867,7 +32867,7 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_x_5_71262",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3
         }
@@ -32911,7 +32911,7 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_x_5_71263",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3
         }
@@ -32955,7 +32955,7 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_x_5_71264",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3
         }
@@ -32999,7 +32999,7 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_x_5_71265",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3
         }
@@ -33043,7 +33043,7 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_x_5_31099",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3
         }
@@ -33087,7 +33087,7 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_x_5_31103",
-          "qty": 6,
+          "qty": 7,
           "qtyMin": 6,
           "qtyMax": 8
         }
@@ -33131,7 +33131,7 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_x_5_31104",
-          "qty": 1,
+          "qty": 1.5,
           "qtyMin": 1,
           "qtyMax": 2
         }
@@ -33175,7 +33175,7 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_x_5_31105",
-          "qty": 1,
+          "qty": 1.5,
           "qtyMin": 1,
           "qtyMax": 2
         }
@@ -33219,7 +33219,7 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_x_5_31106",
-          "qty": 1,
+          "qty": 1.5,
           "qtyMin": 1,
           "qtyMax": 2
         }
@@ -33263,7 +33263,7 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_x_5_31107",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3
         }
@@ -33307,7 +33307,7 @@ window.JX3Data = {
       "outputs": [
         {
           "item": "m_x_5_31108",
-          "qty": 2,
+          "qty": 2.5,
           "qtyMin": 2,
           "qtyMax": 3
         }

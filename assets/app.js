@@ -585,9 +585,10 @@
   function money(v, d) { return U.fmt(v, d == null ? 2 : d); }
   function perEnergyText(v) { return v == null ? '—' : U.fmt(v, 2); }
   function qtyText(o) {
-    const base = (o.qtyMin != null && o.qtyMax != null && o.qtyMax > o.qtyMin)
-      ? o.qtyMin + '~' + o.qtyMax
-      : String(o.qty);
+    const isRange = o.qtyMin != null && o.qtyMax != null && o.qtyMax > o.qtyMin;
+    const avg = isRange ? (Number(o.qtyMin) + Number(o.qtyMax)) / 2 : Number(o.qty);
+    const avgText = Number.isInteger(avg) ? String(avg) : avg.toFixed(1);
+    const base = isRange ? o.qtyMin + '~' + o.qtyMax + '（均 ' + avgText + '）' : String(o.qty);
     const chance = o.chance == null ? 1 : Number(o.chance);
     return chance < 0.999 ? base + ' · ' + (chance * 100).toFixed(chance < 0.1 ? 1 : 0) + '%' : base;
   }
@@ -2010,7 +2011,7 @@
     }).join(' · ') + (DATA.meta.sources.length > listed.length ? ' · 等 ' + DATA.meta.sources.length + ' 项' : '');
     return '<div class="data-foot">' + icon('shield') +
       '<div><b style="color:var(--muted)">苍生铸世 · 50 级数据口径</b> · 核验于 ' + U.esc(DATA.meta.verifiedAt) +
-      ' · 制造配方/等级/精力/材料来自 JX3BOX 当前版本 API（2026-11-18），收录 154 条代表配方；价格采用 JX3BOX 17 个服务器拍卖样本（梦江南 ' + (DATA.meta.priceCoverage ? DATA.meta.priceCoverage.updated : '—') + '/' + (DATA.meta.priceCoverage ? DATA.meta.priceCoverage.total : '—') + ' 项有效），无报价回退梦江南示例价；采集产出名称已核验，数量为示例。售价按 ' + U.fmtPct(currentTaxRate(), 0) + ' 交易税折算；五行石公式可在五行石页编辑。请以本服交易行为准。' +
+      ' · 制造配方/等级/精力/材料来自 JX3BOX 当前版本 API（2026-11-18），收录 ' + DATA.recipes.length + ' 条配方；区间产出数量按 JX3BOX 技艺助手 Min~Max 中点计（未计暴击额外产出）。价格采用 JX3BOX 17 个服务器拍卖样本（梦江南 ' + (DATA.meta.priceCoverage ? DATA.meta.priceCoverage.updated : '—') + '/' + (DATA.meta.priceCoverage ? DATA.meta.priceCoverage.total : '—') + ' 项有效），无报价回退梦江南示例价；采集产出名称已核验，区间数量按中点、掉率按期望折算。售价按 ' + U.fmtPct(currentTaxRate(), 0) + ' 交易税折算；五行石公式可在五行石页编辑。请以本服交易行为准。' +
       '<div style="margin-top:4px">来源：' + sources + '</div></div>' +
       '<div class="links"><button class="btn btn-sm" data-action="open-data">数据说明</button>' +
       '<button class="btn btn-sm" data-action="open-settings">设置</button></div></div>';
@@ -5486,7 +5487,7 @@
         energy: sk.type === 'gather' ? settings().gatherEnergy : settings().craftEnergy,
         fee: 0,
         note: '',
-        outputs: [{ item: '', qty: 1, newName: '' }],
+        outputs: [{ item: '', qty: 1, qtyMin: null, qtyMax: null, newName: '' }],
         materials: sk.type === 'gather' ? [] : [{ item: '', qty: 1, newName: '' }],
         verified: false,
         origin: '自定义',
@@ -5500,7 +5501,7 @@
     return {
       id: r.id, kind: r.kind, skillId: r.skillId, name: r.name, level: r.level,
       tier: r.tier, energy: r.energy, fee: r.fee || 0, note: r.note || '',
-      outputs: r.outputs.map(function (o) { return { item: o.item, qty: o.qty, chance: o.chance == null ? 1 : o.chance, newName: '' }; }),
+      outputs: r.outputs.map(function (o) { return { item: o.item, qty: o.qty, qtyMin: o.qtyMin == null ? null : o.qtyMin, qtyMax: o.qtyMax == null ? null : o.qtyMax, chance: o.chance == null ? 1 : o.chance, newName: '' }; }),
       materials: (r.materials || []).map(function (m) { return { item: m.item, qty: m.qty, newName: '' }; }),
       verified: r.verified, origin: r.origin, custom: r.custom
     };
@@ -5698,14 +5699,14 @@
 
     html += '<div class="section-title">' + (d.kind === 'gather' ? '单次产出' : '产物') + '<span class="line"></span>' +
       '<button class="btn btn-sm" data-action="add-out">' + icon('plus') + '添加产出</button></div>';
-    html += '<div class="mat-head out"><span>物品</span><span>数量</span><span></span></div>';
+    html += '<div class="mat-head out"><span>物品</span><span>' + (d.kind === 'gather' ? '数量' : '平均产出') + '</span><span></span></div>';
     d.outputs.forEach(function (o, i) {
       html += '<div class="mat-row out" data-output-row data-index="' + i + '">' +
         '<div class="field-stack"><select class="select" data-out-item data-draft-select>' + itemOptions(o.item, '选择物品', d.kind === 'gather' ? 'material' : 'product') + '</select>' +
           (o.item === '__new__' ? '<input class="input" data-out-new placeholder="新物品名称" value="' + U.esc(o.newName || '') + '">' : '') +
           (d.kind === 'gather' ? '<label class="chance-line"><span>掉率</span><input class="input" type="number" min="0" max="100" step="0.1" data-out-chance value="' + ((o.chance == null ? 1 : o.chance) * 100).toFixed(1).replace(/\.0$/, '') + '"><span>%</span></label>' : '') +
         '</div>' +
-        '<input class="input" type="number" min="0" step="1" data-out-qty value="' + o.qty + '" aria-label="产出数量">' +
+        '<input class="input" type="number" min="0" step="0.5" data-out-qty data-out-min="' + (o.qtyMin == null ? '' : o.qtyMin) + '" data-out-max="' + (o.qtyMax == null ? '' : o.qtyMax) + '" value="' + o.qty + '" title="期望平均产出' + (o.qtyMin != null && o.qtyMax != null && o.qtyMax > o.qtyMin ? '（区间 ' + o.qtyMin + '~' + o.qtyMax + '）' : '') + '" aria-label="产出数量">' +
         '<button class="del" data-action="remove-out" data-index="' + i + '" aria-label="删除产出">' + icon('trash') + '</button>' +
       '</div>';
     });
@@ -5758,7 +5759,9 @@
       const qty = row.querySelector('[data-out-qty]');
       const nn = row.querySelector('[data-out-new]');
       const ch = row.querySelector('[data-out-chance]');
-      return { item: it ? it.value : '', qty: qty ? Number(qty.value) : 0, chance: ch ? Math.max(0, Math.min(1, Number(ch.value) / 100)) : 1, newName: nn ? nn.value : '' };
+      const min = qty && qty.getAttribute('data-out-min') !== '' ? Number(qty.getAttribute('data-out-min')) : null;
+      const max = qty && qty.getAttribute('data-out-max') !== '' ? Number(qty.getAttribute('data-out-max')) : null;
+      return { item: it ? it.value : '', qty: qty ? Number(qty.value) : 0, qtyMin: min, qtyMax: max, chance: ch ? Math.max(0, Math.min(1, Number(ch.value) / 100)) : 1, newName: nn ? nn.value : '' };
     });
     d.materials = Array.prototype.map.call(root.querySelectorAll('[data-material-row]'), function (row) {
       const it = row.querySelector('[data-mat-item]');
@@ -5818,7 +5821,16 @@
       return it.id;
     }
     const outputs = d.outputs.map(function (o) {
-      return { item: resolve(o, 'product'), qty: Math.max(1, Math.round(Number(o.qty) || 1)), chance: Math.max(0, Math.min(1, Number(o.chance == null ? 1 : o.chance))) };
+      const q = Math.max(0.5, Math.round((Number(o.qty) || 1) * 2) / 2);
+      const min = Number(o.qtyMin), max = Number(o.qtyMax);
+      const out = { item: resolve(o, 'product'), qty: q, chance: Math.max(0, Math.min(1, Number(o.chance == null ? 1 : o.chance))) };
+      // 区间产物未改数量时保留 Min~Max（qty=中点）；改了数量才退化为单值。
+      if (min > 0 && max > min && Math.abs(q - (min + max) / 2) < 1e-9) {
+        out.qty = (min + max) / 2;
+        out.qtyMin = min;
+        out.qtyMax = max;
+      }
+      return out;
     });
     const materials = d.kind === 'craft' ? d.materials.map(function (m) {
       return { item: resolve(m, 'material'), qty: Math.max(1, Math.round(Number(m.qty) || 1)) };
@@ -6349,7 +6361,7 @@
       }
       case 'add-out': {
         collectDraft();
-        ui.drawer.draft.outputs.push({ item: '', qty: 1, chance: 1, newName: '' });
+        ui.drawer.draft.outputs.push({ item: '', qty: 1, qtyMin: null, qtyMax: null, chance: 1, newName: '' });
         renderDrawer();
         break;
       }
