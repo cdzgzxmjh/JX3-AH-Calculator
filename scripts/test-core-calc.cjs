@@ -1,0 +1,90 @@
+#!/usr/bin/env node
+/**
+ * 核心产值口径回归：
+ *   node scripts/test-core-calc.cjs
+ *
+ * 覆盖：区间产量取中点、掉率只乘一次、固定价产物/材料、统计项。
+ */
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const ROOT = path.resolve(__dirname, '..');
+const sb = { window: {}, console };
+vm.createContext(sb);
+const run = (f) => vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), sb);
+run('assets/data.js');
+run('assets/access-data.js');
+run('assets/core.js');
+run('assets/profit.js');
+
+const D = sb.window.JX3Data;
+const C = sb.window.JX3Core;
+const P = sb.window.JX3Profit;
+const near = (a, b, msg) => assert.ok(Math.abs(a - b) < 1e-6, `${msg || ''} ${a} != ${b}`);
+C.Store.init();
+const SID = C.Store.state.serverId;
+
+// 1. 区间产量：2~3 必须按 2.5 计，不能按数据里的 qty=2 计。
+{
+  const r = D.recipes.find((x) => x.name === '酱料');
+  assert.ok(r, '酱料配方存在');
+  const c = C.Calc.recipe(r, { serverId: SID, basis: 'market' });
+  near(c.outputs[0].expectedQty, 2.5, '酱料期望产量取中点');
+  near(c.outputValueGross, c.outputs[0].unit * 2.5, '酱料税前产值 = 单价 × 2.5');
+  C.Store.setFixedPrice(c.outputs[0].itemId, 1000, '手动');
+  const fixed = C.Calc.recipe(r, { serverId: SID, basis: 'market' });
+  near(fixed.outputValueGross, 2500, '固定价 1000 × 2.5');
+}
+
+// 2. 区间 + 掉率：期望产量 = 中点 × 掉率，掉率只乘一次。
+{
+  const r = D.recipes.find((x) => x.name === '风语·鲜肉包子');
+  assert.ok(r, '风语·鲜肉包子配方存在');
+  const c = C.Calc.recipe(r, { serverId: SID, basis: 'market' });
+  const o = c.outputs[0];
+  near(o.expectedQty, 2.5 * o.chance, '风语·鲜肉包子期望产量 = 2.5 × 掉率');
+  near(o.sub, o.unit * 2.5 * o.chance, '单产物小计 = 单价 × 中点 × 掉率');
+  assert.ok(c.outputValueGross >= o.sub, '总税前产值包含该产物');
+}
+
+// 3. 制作收益页：同样使用中点 + 掉率；固定价优先。
+{
+  const r = D.recipes.find((x) => x.name === '风语·鲜肉包子');
+  const out = r.outputs[0];
+  const point = { quotes: D.serverPrices[SID] || {}, catalog: Object.fromEntries(D.items.map((i) => [i.id, i.base])) };
+  const ev = P.evaluate(out.item, point, 0.05);
+  assert.equal(ev.ok, true, '制作收益应可核算');
+  near(ev.qty, 2.5, '制作收益区间产量取中点');
+  near(ev.chance, out.chance, '制作收益保留掉率');
+  near(ev.gross, ev.sale * 2.5 * out.chance, '制作收益产值 = 单价 × 中点 × 掉率');
+  C.Store.setFixedPrice(out.item, 100, '手动');
+  const fixed = P.evaluate(out.item, point, 0.05);
+  assert.equal(fixed.fixed, true, '制作收益应使用固定价');
+  near(fixed.gross, 100 * 2.5 * out.chance, '固定价产物产值');
+}
+
+// 4. 固定材料：采购链标记固定，且不再回退商店/行情。
+{
+  const r = D.recipes.find((x) => x.name === '巴山凝神丹');
+  const mat = r.materials[0].item;
+  C.Store.setFixedPrice(mat, 12.34, '手动');
+  const point = { quotes: D.serverPrices[SID] || {}, catalog: Object.fromEntries(D.items.map((i) => [i.id, i.base])) };
+  const ev = P.evaluate(r.outputs[0].item, point, 0.05);
+  assert.equal(ev.ok, true, '固定材料后仍可核算');
+  const row = ev.chain.find((x) => x.itemId === mat);
+  assert.ok(row, '材料链包含固定材料');
+  assert.equal(row.path, '固定', '材料链路径应为固定');
+  near(row.quote, 12.34, '材料链单价为固定价');
+}
+
+// 5. 统计：固定价计入已定价，且不算缺价/示例价。
+{
+  const stats = C.Calc.stats(SID);
+  assert.ok(stats.fixed >= 40, '默认固定价至少 40 项');
+  assert.ok(stats.user + stats.fixed <= stats.total, '已定价不超过总数');
+  assert.ok(stats.calibrated > 0, '已定价比例大于 0');
+}
+
+console.log('PASS: core range qty, chance, fixed prices, stats');

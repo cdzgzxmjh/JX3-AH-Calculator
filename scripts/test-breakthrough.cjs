@@ -119,6 +119,23 @@ function fixture() {
   near(manualMin.levels[0].econ.mats[0].unit, 7, 'the min basis still compares self-craft for manual prices');
 }
 {
+  // 采集金币最优：固定价必须参与采集点比较；精力最优仍按等级递进。
+  const state = {
+    serverId: catalog.servers[0].id,
+    settings: { basis: 'market', taxRate: .05 },
+    prices: {},
+    fixedPrices: { gancao: { v: 10000, source: '手动' } }
+  };
+  const model = createModel(data, catalog, () => state);
+  const gold = model.analyze('shennong', 'gold', 'mid');
+  const energy = model.analyze('shennong', 'energy', 'mid');
+  const gold10 = gold.levels.find((x) => x.from === 10);
+  const energy10 = energy.levels.find((x) => x.from === 10);
+  assert.equal(gold10.name, '神农·甘草', '采集金币最优应使用固定价最高的甘草');
+  assert.notEqual(gold10.name, energy10.name, '金币最优与精力最优在采集上应能不同');
+  assert.ok(gold.totals.total > energy.totals.total, '固定价甘草应提高金币路线收益');
+}
+{
   // 目录 id 后缀就是 JX3BOX key：QUOTE_KEYS 未收录该名字时，仍应使用当日报价，而不是旧快照。
   const name = '测试·同key后缀';
   const makeCat = (id, quote) => ({ meta: { priceUpdatedAt: '2026-12-02T00:00:00+08:00' }, items: [{ id, name }], skills: [], serverPrices: { test: { [id]: quote } } });

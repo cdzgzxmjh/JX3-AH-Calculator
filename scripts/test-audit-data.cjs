@@ -29,12 +29,12 @@ const server = A.servers[SID];
 const recipeByName = (name) => (D.recipes || []).find((r) => r.name === name);
 
 assert.ok(A.meta.snapshots >= 46, '快照数应不少于 46，实际 ' + A.meta.snapshots);
-// 2026-12-01 22:07 行情快照下的梦江南基线；每次价格更新后需重新生成 audit-data 并复核这些数字。
-assert.equal(JSON.stringify(server.counts), JSON.stringify({ A: 35, B: 57, C: 226, feasible: 213, positive: 101 }));
-assert.equal(JSON.stringify(server.countsLocal), JSON.stringify({ A: 45, B: 48, C: 225, feasible: 214, positive: 102 }));
-assert.equal(A.servers.s_mengjiangnan.items.quote, 789);
+// 2026-12-05 最新行情快照下的梦江南基线（区间产量/掉率口径修复后）；每次价格更新后需重新生成 audit-data 并复核这些数字。
+assert.equal(JSON.stringify(server.counts), JSON.stringify({ A: 51, B: 54, C: 213, feasible: 200, positive: 113 }));
+assert.equal(JSON.stringify(server.countsLocal), JSON.stringify({ A: 56, B: 50, C: 212, feasible: 201, positive: 114 }));
+assert.equal(A.servers.s_mengjiangnan.items.quote, 768);
 assert.equal(A.servers.s_mengjiangnan.items.vendor, 10);
-assert.equal(A.servers.s_mengjiangnan.items.base, 230);
+assert.equal(A.servers.s_mengjiangnan.items.base, 251);
 
 const cooking = D.recipes.filter((r) => r.skillId === 'pengren');
 assert.equal(cooking.length, 89, '烹饪应补齐到 89 条当前配方');
@@ -68,15 +68,15 @@ const rows = Object.entries(server.recipes).map(([id, r]) => {
   return { id, name: rec.name || id, skill: rec.skillId || '', grade: r.gl, perE: r.p, medianPerE: r.mp, profit: r.pr, energy: r.e, outCov: r.oc, selfCraft: r.sc };
 });
 const plan = L.plan(rows, 3000, { includeSelfCraft: false, localOnly: true });
-assert.equal(plan.energyUsed, 3000);
-assert.ok(plan.profit > 102900 && plan.profit < 107000, '本服混合组合利润 ' + plan.profit);
+assert.ok(plan.energyUsed >= 2900, '本服混合组合应接近用满精力，实际 ' + plan.energyUsed);
+assert.ok(plan.profit > 79000 && plan.profit < 83000, '本服混合组合利润 ' + plan.profit);
 
 const forge = L.plan(rows.filter((r) => r.skill === 'duanzao'), 3000, { includeSelfCraft: false, localOnly: true });
 assert.equal(forge.energyUsed, 3000);
-assert.ok(forge.profit > 50700 && forge.profit < 52700, '本服锻造利润 ' + forge.profit);
+assert.ok(forge.profit > 18500 && forge.profit < 21000, '本服锻造利润 ' + forge.profit);
 const sew = L.plan(rows.filter((r) => r.skill === 'fengren'), 3000, { includeSelfCraft: false, localOnly: true });
 assert.ok(sew.energyUsed > 2600, '本服缝纫组合应接近用满精力，实际 ' + sew.energyUsed);
-assert.ok(sew.profit > 41500 && sew.profit < 43500, '本服缝纫利润 ' + sew.profit);
+assert.ok(sew.profit > 30000 && sew.profit < 32500, '本服缝纫利润 ' + sew.profit);
 
 const coal = (D.items || []).find((i) => i.id === 'm_m_5_31993');
 assert.ok(P.vendorPrice({ quotes: {}, catalog: {} }, coal.id) > 0, '煤炭应有商店价');

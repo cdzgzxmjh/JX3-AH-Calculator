@@ -106,7 +106,13 @@ function paperEval(recipe, point) {
   let cost = Number(recipe.fee) || 0;
   for (const m of recipe.materials || []) cost += priceOf(m.item) * Number(m.qty);
   let gross = 0;
-  for (const o of recipe.outputs || []) gross += priceOf(o.item) * Number(o.qty) * Number(o.chance == null ? 1 : o.chance);
+  for (const o of recipe.outputs || []) {
+    // 区间产量取中点；目录里的 qty 在部分生成脚本中是 qtyMin。
+    const min = Number(o.qtyMin), max = Number(o.qtyMax);
+    const qty = min > 0 && max > min ? (min + max) / 2 : Number(o.qty) || 0;
+    const chance = o.chance == null ? 1 : Math.max(0, Math.min(1, Number(o.chance)));
+    gross += priceOf(o.item) * qty * chance;
+  }
   const profit = gross * (1 - TAX) - cost;
   const e = Number(recipe.energy) || 0;
   return { perE: e > 0 ? profit / e : null, profit: profit };

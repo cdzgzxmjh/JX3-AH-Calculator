@@ -113,6 +113,8 @@ const yaoguan = basanCalc.materials.find((m) => m.itemId === 'm_m_5_31995');
 assert.equal(yaoguan.vendor, true, '药罐应按金币商店价');
 
 // ---- 4. profit：采购链标记商店 ----
+// profit.js 现在优先使用固定价；本节验证商店链，先清掉默认固定价。
+C.Store.state.fixedPrices = {};
 const point = {
   quotes: D.serverPrices.s_mengjiangnan || {},
   catalog: Object.fromEntries(D.items.map((i) => [i.id, i.base]))

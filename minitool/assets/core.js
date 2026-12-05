@@ -746,12 +746,16 @@
         const item = itemOf(o.item);
         const p = Store.priceForCalc(serverId, o.item);
         const chance = o.chance == null ? 1 : Math.max(0, Math.min(1, Number(o.chance)));
-        const expectedQty = o.qty * chance;
+        // 产物数量可能是区间（qtyMin~qtyMax），期望产量取中点；
+        // 目录里的 qty 在部分生成脚本中是 qtyMin，不能再直接当期望值。
+        const qtyMin = Number(o.qtyMin), qtyMax = Number(o.qtyMax);
+        const baseQty = qtyMin > 0 && qtyMax > qtyMin ? (qtyMin + qtyMax) / 2 : U.num(o.qty);
+        const expectedQty = baseQty * chance;
         const sub = p.v * expectedQty;
         outputValueGross += sub;
         if (p.missing) missingOutputs++;
         outputs.push({
-          itemId: o.item, name: item ? item.name : o.item, qty: o.qty,
+          itemId: o.item, name: item ? item.name : o.item, qty: baseQty,
           chance: chance, expectedQty: U.round(expectedQty, 4),
           qtyMin: o.qtyMin, qtyMax: o.qtyMax,
           unit: p.v, sub: sub, missing: p.missing, seed: p.seed,
@@ -812,16 +816,19 @@
 
     stats: function (serverId) {
       const items = Store.state.items;
-      let user = 0, seed = 0, missing = 0;
+      let user = 0, fixed = 0, seed = 0, missing = 0;
       items.forEach(function (i) {
+        // 固定价是用户价格：计入“已定价”，且不再算缺价/示例价。
+        if (Store.fixedPrice(i.id)) { fixed++; return; }
         const p = Store.price(serverId, i.id);
         if (p.user) user++;
         else if (p.v > 0) seed++;
         else missing++;
       });
+      const priced = user + fixed;
       return {
-        total: items.length, user: user, seed: seed, missing: missing,
-        calibrated: items.length ? user / items.length : 0
+        total: items.length, user: user, fixed: fixed, seed: seed, missing: missing,
+        calibrated: items.length ? priced / items.length : 0
       };
     },
 
@@ -895,7 +902,7 @@
 
     coverageText: function (serverId) {
       const s = Calc.stats(serverId);
-      return s.user + ' / ' + s.total;
+      return (s.user + s.fixed) + ' / ' + s.total;
     }
   };
 

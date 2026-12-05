@@ -24,6 +24,9 @@ node scripts/test-trends-loader.cjs
 node scripts/test-deep-analysis.cjs
 node scripts/test-miniapp-catalog.cjs
 node scripts/test-audit-data.cjs
+node scripts/test-core-calc.cjs
+node scripts/test-fixed-prices.cjs
+node scripts/test-vendor-pricing.cjs
 node miniapp/scripts/build-trends.mjs
 node scripts/sync-breakthrough-model.mjs
 node scripts/build-miniapp-landability.mjs

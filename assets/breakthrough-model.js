@@ -290,9 +290,9 @@ function createBreakthrough(BT, catalog, getState) {
       }).filter(function (c) { return c.e.exp > 0 && c.e.energy > 0; }) : null;
       // 金币最优：不再分低/中/高收益比档，直接在所有可用配方里比较总净花费
       (planPool || available).forEach(function (c) {
-        // 采集按「当前最高可用采集点」走：经验/精力比固定 3.2，各点只差在掉率与价格，
-        // 按等级递进才符合实际刷点顺序（神农 25 级起紫苏、30 级起鱼腥草/黄花菜）。
-        if (gather) {
+        // 精力最优保留「最高可用采集点」的实测刷点顺序；金币最优必须比较价格，
+        // 否则固定价再高也不会改变采集路线，和页面文案“按净花费最低”矛盾。
+        if (gather && strategy !== 'gold') {
           const levelOfNode = function (rr) { return gatherLevelOf(rr); };
           if (!pick || levelOfNode(c.r) > levelOfNode(pick.r)) pick = c;
           return;

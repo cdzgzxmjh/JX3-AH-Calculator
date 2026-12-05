@@ -230,11 +230,15 @@ export function calcRecipe(state, recipe, opts, stack) {
     const item = findItem(state, o.item);
     const p = priceOf(state, o.item, serverId);
     const chance = o.chance == null ? 1 : Math.max(0, Math.min(1, Number(o.chance)));
-    const expectedQty = o.qty * chance;
+    // 产物数量可能是区间（qtyMin~qtyMax），期望产量取中点；
+    // 目录里的 qty 在部分生成脚本中是 qtyMin，不能再直接当期望值。
+    const qtyMin = Number(o.qtyMin), qtyMax = Number(o.qtyMax);
+    const baseQty = qtyMin > 0 && qtyMax > qtyMin ? (qtyMin + qtyMax) / 2 : num(o.qty);
+    const expectedQty = baseQty * chance;
     const sub = p.v * expectedQty;
     outputValueGross += sub;
     if (p.missing) missingOutputs++;
-    outputs.push({ itemId: o.item, name: item ? item.name : o.item, qty: o.qty, chance: chance, expectedQty: expectedQty, qtyMin: o.qtyMin, qtyMax: o.qtyMax, unit: p.v, sub: sub, missing: p.missing, seed: p.seed });
+    outputs.push({ itemId: o.item, name: item ? item.name : o.item, qty: baseQty, chance: chance, expectedQty: expectedQty, qtyMin: o.qtyMin, qtyMax: o.qtyMax, unit: p.v, sub: sub, missing: p.missing, seed: p.seed });
   });
   const energy = num(recipe.energy);
   const rawTaxRate = Number(state.settings && state.settings.taxRate);

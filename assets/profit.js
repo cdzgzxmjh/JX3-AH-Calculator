@@ -37,6 +37,34 @@
     return (ACCESS.items && ACCESS.items[itemId]) || null;
   }
 
+  // 固定价：用户在「固定物价」里拍板的价格，优先于商店/行情/历史快照。
+  // 构建期 audit 没有 Store，会自动跳过；网页/小工具运行时读取当前状态。
+  function fixedPrice(itemId) {
+    try {
+      const C = window.JX3Core;
+      const store = C && C.Store;
+      if (!store || typeof store.fixedPrice !== 'function') return null;
+      const f = store.fixedPrice(itemId);
+      const v = Number(f && f.v);
+      return v > 0 ? v : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function outputBaseQty(o) {
+    if (!o) return 1;
+    const min = Number(o.qtyMin), max = Number(o.qtyMax);
+    if (min > 0 && max > min) return (min + max) / 2;
+    return Number(o.qty) > 0 ? Number(o.qty) : 1;
+  }
+
+  function outputChance(o) {
+    if (!o || o.chance == null) return 1;
+    const c = Number(o.chance);
+    return Number.isFinite(c) ? Math.max(0, Math.min(1, c)) : 1;
+  }
+
   function vendorInfo(point, itemId) {
     const a = accessOf(itemId);
     if (!a || (a.t !== 'vendor' && !a.v) || a.c === 'token') return null;
@@ -64,6 +92,15 @@
   }
 
   function build(itemId, point, qty, stack) {
+    // 用户固定价优先于商店/行情，且不参与历史报价的比较。
+    const fixed = fixedPrice(itemId);
+    if (fixed != null) {
+      return {
+        ok: true, itemId: itemId, qty: qty, quote: fixed, purchase: true, fixed: true,
+        cost: fixed * qty, energy: 0, selfCraft: false,
+        chain: [{ itemId: itemId, qty: qty, quote: fixed, path: '固定', energy: 0, fixed: true }]
+      };
+    }
     // 商店可购物品优先使用商店固定价，不被本服拍卖报价覆盖。
     const vendor = vendorInfo(point, itemId);
     if (vendor) {
@@ -113,11 +150,14 @@
     const recipe = recipeFor(itemId);
     if (!recipe) return { ok: false, reason: '该物品不是可制作产物', item: item };
     const out = outputFor(recipe, itemId);
-    const sale = quote(point, itemId);
+    const fixedSale = fixedPrice(itemId);
+    const sale = fixedSale != null ? fixedSale : quote(point, itemId);
     if (sale == null) {
       return { ok: false, reason: '成品当前无本服报价', item: item, recipe: recipe, missing: 'output' };
     }
-    const qty = out && out.qty ? out.qty : 1;
+    // 区间产量取中点，并乘产物掉率；否则 2~3 × 95% 会被当成 2×100%。
+    const qty = outputBaseQty(out);
+    const chance = outputChance(out);
     let cost = 0, extraEnergy = 0, selfCraft = false, vendorUsed = false;
     const chain = [];
     for (const m of (recipe.materials || [])) {
@@ -132,19 +172,19 @@
       (sub.chain || []).forEach(function (row) { chain.push(row); });
     }
     chain.unshift({
-      itemId: itemId, qty: qty, quote: sale, path: selfCraft ? '含自造' : '购买可落地',
+      itemId: itemId, qty: qty, quote: sale, path: selfCraft ? '含自造' : (fixedSale != null ? '固定价' : '购买可落地'),
       energy: recipe.energy, recipe: recipe.name, root: true
     });
-    const gross = sale * qty;
+    const gross = sale * qty * chance;
     const net = gross * (1 - taxRate(tax));
     const profit = net - cost - (recipe.fee || 0);
     const energy = recipe.energy + extraEnergy;
     return {
-      ok: true, item: item, recipe: recipe, qty: qty, sale: sale, gross: gross, net: net,
+      ok: true, item: item, recipe: recipe, qty: qty, chance: chance, sale: sale, gross: gross, net: net,
       cost: cost, fee: recipe.fee || 0, profit: profit, energy: energy,
       perEnergy: energy > 0 ? profit / energy : null,
-      purchase: !selfCraft, selfCraft: selfCraft, vendorUsed: vendorUsed,
-      chain: chain, path: selfCraft ? '含自造' : (vendorUsed ? '商店+购买' : '购买可落地')
+      purchase: !selfCraft, selfCraft: selfCraft, vendorUsed: vendorUsed, fixed: fixedSale != null,
+      chain: chain, path: selfCraft ? '含自造' : (vendorUsed ? '商店+购买' : (fixedSale != null ? '固定价' : '购买可落地'))
     };
   }
 

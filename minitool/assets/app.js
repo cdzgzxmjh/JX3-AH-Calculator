@@ -692,7 +692,7 @@
         '<div class="card-body">' +
           '<div class="info-rows">' +
             '<div class="info-row"><span class="k">当前服务器</span><span class="v">' + U.esc(server().name) + ' <span class="dim tiny">' + U.esc(server().region || '') + '</span></span></div>' +
-            '<div class="info-row"><span class="k">已校准价格</span><span class="v">' + stats.user + ' / ' + stats.total + '</span></div>' +
+            '<div class="info-row"><span class="k">已定价价格</span><span class="v">' + (stats.user + stats.fixed) + ' / ' + stats.total + '</span></div>' +
             '<div class="info-row"><span class="k">示例 / 昨日均价</span><span class="v">' + stats.seed + ' 项</span></div>' +
             '<div class="info-row"><span class="k">缺少价格</span><span class="v ' + (stats.missing ? 'neg' : 'pos') + '">' + stats.missing + ' 项</span></div>' +
             '<div class="info-row"><span class="k">最近更新</span><span class="v">' + currentServerUpdatedAt() + '</span></div>' +
@@ -1263,7 +1263,7 @@
         }).join('') +
         '</tbody></table></div>';
     }
-    html += '<div class="card-foot"><span>成本 = 材料 + 手续费；利润 = 税后产值 − 成本；精力收益 = 利润 / 精力；售价已扣 ' + U.fmtPct(currentTaxRate(), 0) + ' 交易税</span>' +
+    html += '<div class="card-foot"><span>成本 = 材料 + 手续费；利润 = 税后产值 − 成本；精力收益 = 利润 / 精力；售价已扣 ' + U.fmtPct(currentTaxRate(), 0) + ' 交易税（数字含固定价，「可做」评级按行情快照）</span>' +
       '<span class="sep">·</span><span>' + (basis === 'min' ? '取最低：仅优化材料成本，不计自制中间产物的精力' : '市场价：材料按本服单价计') + '</span>' +
       '<span class="spacer"></span>' +
       (sk.type === 'gather' ? '<span>采集期望产值（税后）= Σ（数量 × 掉率 × 税后单价）；精力按单次采集折算</span>' : '<span>点击行查看配方详情</span>') + '</div>';
@@ -1289,7 +1289,7 @@
       '<div class="card-tools"><a class="btn btn-sm" href="' + Route.href('/prices', { skill: sk.id }) + '">打开完整价格库 ' + icon('arrowRight') + '</a></div></div>' +
       '<div class="table-wrap medium"><table class="data compact"><thead><tr><th>物品</th><th>类型</th><th>品阶</th><th>来源</th><th class="num">本服单价（金）</th><th>状态</th><th class="num">更新时间</th></tr></thead><tbody>' +
       items.map(function (it) {
-        const p = Store.price(Store.state.serverId, it.id);
+        const p = Store.priceForCalc(Store.state.serverId, it.id);
         return '<tr><td><div class="cell-main"><span class="t1">' + U.esc(it.name) + '</span></div></td>' +
           '<td><span class="dim">' + (it.kind === 'product' ? '产物' : '材料') + '</span></td>' +
           '<td>' + tierBadge(tier(it.tier)) + '</td>' +
@@ -1342,18 +1342,20 @@
     const skillId = p.skill || '';
     const kind = p.kind || '';
     const missingOnly = p.missing === '1';
-    return Store.state.items.filter(function (it) {
-      if (skillId && itemSkillIds(it).indexOf(skillId) === -1) return false;
-      if (kind && it.kind !== kind) return false;
-      if (missingOnly && !Store.price(Store.state.serverId, it.id).missing) return false;
-      if (q && !U.includes(itemSearchText(it), q)) return false;
-      return true;
-    }).sort(function (a, b) {
-      const pa = Store.price(Store.state.serverId, a.id);
-      const pb = Store.price(Store.state.serverId, b.id);
-      if (pa.missing !== pb.missing) return pa.missing ? 1 : -1;
-      return a.name.localeCompare(b.name, 'zh-CN');
+    const list = [];
+    Store.state.items.forEach(function (it) {
+      if (skillId && itemSkillIds(it).indexOf(skillId) === -1) return;
+      if (kind && it.kind !== kind) return;
+      if (q && !U.includes(itemSearchText(it), q)) return;
+      const missing = !Store.fixedPrice(it.id) && Store.price(Store.state.serverId, it.id).missing;
+      if (missingOnly && !missing) return;
+      list.push({ it: it, missing: missing });
     });
+    list.sort(function (a, b) {
+      if (a.missing !== b.missing) return a.missing ? 1 : -1;
+      return a.it.name.localeCompare(b.it.name, 'zh-CN');
+    });
+    return list.map(function (row) { return row.it; });
   }
 
   function renderStonePriceCard() {
@@ -1402,7 +1404,7 @@
     const quoteCount = ac ? ac.quote : stats.seed;
     const vendorCount = ac ? ac.vendor : 0;
     const baseCount = ac ? ac.base : stats.seed;
-    const missingCount = ac ? ac.missing : stats.missing;
+    const missingCount = stats.missing;
     const items = filteredItems(p);
     const spreads = serverSpreads();
     const q = p.q || '';
@@ -1416,10 +1418,10 @@
       '</div></div>';
 
     html += '<div class="kpi-grid">' +
-      '<div class="kpi"><div class="kpi-label">已校准</div><div class="kpi-value">' + stats.user + '<span class="kpi-unit">/ ' + stats.total + ' 项</span></div>' +
-        '<div class="kpi-meta"><span>手动填入的本服价格</span></div><div class="progress is-positive"><i style="width:' + Math.round(stats.calibrated * 100) + '%"></i></div></div>' +
+      '<div class="kpi"><div class="kpi-label">已定价</div><div class="kpi-value">' + (stats.user + stats.fixed) + '<span class="kpi-unit">/ ' + stats.total + ' 项</span></div>' +
+        '<div class="kpi-meta"><span>手动 ' + stats.user + ' · 固定 ' + stats.fixed + '</span></div><div class="progress is-positive"><i style="width:' + Math.round(stats.calibrated * 100) + '%"></i></div></div>' +
       '<div class="kpi"><div class="kpi-label">本服实价</div><div class="kpi-value">' + quoteCount + '<span class="kpi-unit">项</span></div>' +
-        '<div class="kpi-meta"><span>商店 ' + vendorCount + ' · 示例 ' + baseCount + '；示例价不参与可做</span></div></div>' +
+        '<div class="kpi-meta"><span>商店 ' + vendorCount + ' · 固定 ' + stats.fixed + ' · 示例 ' + baseCount + '；示例价不参与可做</span></div></div>' +
       '<div class="kpi"><div class="kpi-label">缺少价格</div><div class="kpi-value">' + missingCount + '<span class="kpi-unit">项</span></div>' +
         '<div class="kpi-meta"><span class="warn">缺价项按 0 计，相关配方标记「缺价」</span></div></div>' +
       '<div class="kpi"><div class="kpi-label">示例价</div><div class="kpi-value">' + baseCount + '<span class="kpi-unit">项</span></div>' +
@@ -1447,7 +1449,7 @@
         '<th class="num">本服单价（金）</th><th>价格状态</th><th class="num">更新时间</th><th></th>' +
       '</tr></thead><tbody>' +
       items.map(function (it) {
-        const p = Store.price(Store.state.serverId, it.id);
+        const p = Store.priceForCalc(Store.state.serverId, it.id);
         const sk = skill(it.skillId);
         return '<tr data-item-row="' + U.esc(it.id) + '">' +
           '<td class="sticky"><div class="cell-main">' + skillIcon(sk, 'sm') + '<div class="txt"><div class="t1">' + U.esc(it.name) +
@@ -1702,7 +1704,7 @@
     html += '<div class="grid section-gap"><section class="card col-12"><div class="card-head"><h2 class="card-title">两阶段' + (strategy === 'gold' ? '收益' : '精力') + '</h2></div><div class="table-wrap"><table class="data compact"><thead><tr><th>阶段</th><th class="num">经验</th><th class="num">精力</th><th class="num">次数</th>' + (strategy === 'gold' ? '<th class="num">升级收益</th><th class="num">突破材料</th><th class="num">合计收益</th>' : '') + '</tr></thead><tbody>' + r.phases.map(function (ph) { return '<tr><td>' + ph.from + '→' + ph.to + '</td><td class="num">' + U.fmtInt(ph.exp) + '</td><td class="num">' + U.fmtInt(ph.energy) + '</td><td class="num">' + U.fmtInt(ph.crafts) + '</td>' + (strategy === 'gold' ? '<td class="num">' + btProfit(ph.profit) + '</td><td class="num">' + U.fmt(ph.gateCost, 0) + '</td><td class="num">' + btProfit(ph.total) + '</td>' : '') + '</tr>'; }).join('') + '</tbody></table></div><div class="card-foot">1→30 含 30 级晋秩；30→50 含 35/40/45 晋秩。50 级无独立任务。' + (strategy === 'gold' ? '金币路线在所选档位内最省，不代表其他档位也同样省。' : '本路线只以精力为目标，材料报价不参与配方筛选。') + '</div></section></div>';
 
     html += '<div class="grid section-gap"><section class="card col-12"><div class="card-head"><div class="card-head-main">' +
-      '<h2 class="card-title">' + U.esc(r.meta.name) + ' · 最优升级路线</h2><p class="card-sub">' + BT_STRAT_LABEL[strategy] + (strategy === 'gold' ? ' · ' + B.MODES.find(function (m) { return m.key === mode; }).label : ' · 单一路线') + ' · 点击任一段展开材料与产出明细</p></div>' +
+      '<h2 class="card-title">' + U.esc(r.meta.name) + ' · 最优升级路线</h2><p class="card-sub">' + BT_STRAT_LABEL[strategy] + ' · 单一路线 · 点击任一段展开材料与产出明细</p></div>' +
       '<div class="card-tools"><span class="badge badge-outline">' + r.routes.length + ' 段</span></div></div>' +
       '<div class="card-body tight">' +
       (r.routes.length ? r.routes.map(function (row) {
@@ -1757,7 +1759,7 @@
   function analysisLandBadge(row) {
     if (!row) return '<span class="badge badge-neutral">—</span>';
     if (row.landGrade === 'G') return '<span class="badge badge-neutral" title="采集产出，不参与配方判断">采集</span>';
-    return gradeBadge(row.landGrade, { title: row.landSelfCraft ? '条件可做：含自产' : '仅看本服报价' });
+    return gradeBadge(row.landGrade, { title: row.landSelfCraft ? '条件可做：含自产（评级按行情）' : '仅看本服报价（评级按行情）' });
   }
 
   function renderAnalysis(p) {
@@ -1770,13 +1772,10 @@
     const rows0 = currentRows(p).map(function (r) {
       const isGather = r.type === 'gather';
       const a = isGather ? null : (auditByRecipe[r.recipe.id] || null);
+      // 数值统一用 fixed-aware 的 Calc.recipe；audit 只负责行情口径的“可做”评级。
+      // 之前把 profit/perEnergy 覆盖成 audit、却保留固定价的成本/产值，会出现
+      // “产值 − 成本 ≠ 利润”的不可能数字。
       const calc = Object.assign({}, r.calc);
-      if (a) {
-        calc.perEnergy = a.perE;
-        calc.profit = a.profit;
-        calc.energy = a.energy;
-        calc.missing = a.perE == null;
-      }
       return Object.assign({}, r, {
         calc: calc,
         land: a,
@@ -1817,7 +1816,7 @@
 
     let html = '<div class="page">';
     html += '<div class="page-head"><div><h1 class="page-title">精力收益分析</h1>' +
-      '<p class="page-sub">按本服报价判断能不能做；默认只看可做，切「全部」看缺价项。</p></div>' +
+      '<p class="page-sub">数值按当前价格（含固定价）计算；「可做」评级按行情快照；默认只看可做，切「全部」看缺价项。</p></div>' +
       '<div class="page-tools">' +
         '<div class="seg" role="group" aria-label="成本口径">' +
           '<button class="' + (basis === 'market' ? 'active' : '') + '" data-filter="basis" data-value="" title="材料按本服市场价计算">市场价</button>' +
@@ -1976,7 +1975,7 @@
         '</tr>';
       }).join('') : '<tr><td colspan="11">' + emptyState('没有匹配的配方', '清空搜索或筛选条件再试。', '', 'search') + '</td></tr>') +
       '</tbody></table></div>' +
-      '<div class="card-foot"><span>精力收益 =（税后产值 − 材料成本 − 手续费）÷ 精力；已扣 ' + U.fmtPct(currentTaxRate(), 0) + ' 交易税。默认只看可做。</span></div>' +
+      '<div class="card-foot"><span>精力收益 =（税后产值 − 材料成本 − 手续费）÷ 精力；已扣 ' + U.fmtPct(currentTaxRate(), 0) + ' 交易税。产值/利润按当前价格（含固定价）；「可做」评级仍按行情快照。</span></div>' +
       '</section></div>';
 
     html += stoneAnalysisCard();
@@ -2601,7 +2600,7 @@
     const current = (latest && latest.ev) || (lastOk && lastOk.ev) || null;
     const status = profitStatus(current);
     let html = '<div class="grid section-gap">';
-    html += '<section class="card col-12 profit-hero-card"><div class="card-head"><div><h2 class="card-title">制作收益 · ' + U.esc(item.name) + '</h2><p class="card-sub">购买优先、缺货自造；自造精力计入总精力；不使用基准价补齐</p></div><div class="card-tools">' + profitSeasonBadge() + (auditRecipeForItem ? gradeBadge(auditRecipeForItem.g, { title: '严格购买口径；自产另计' }) : '') + profitStatusHtml(current) + '</div></div><div class="card-body">';
+    html += '<section class="card col-12 profit-hero-card"><div class="card-head"><div><h2 class="card-title">制作收益 · ' + U.esc(item.name) + '</h2><p class="card-sub">固定价优先、购买优先、缺货自造；自造精力计入总精力；不使用基准价补齐</p></div><div class="card-tools">' + profitSeasonBadge() + (auditRecipeForItem ? gradeBadge(auditRecipeForItem.g, { title: '严格购买口径；自产另计' }) : '') + profitStatusHtml(current) + '</div></div><div class="card-body">';
     html += '<div class="profit-summary">' +
       '<div class="profit-main"><span class="big ' + (current && current.ok && current.perEnergy >= 0 ? 'pos' : 'neg') + '">' + (current && current.ok ? U.fmt(current.perEnergy, 2) : '—') + '</span><span class="unit">金 / 精力</span><span class="profit-status ' + status.cls + '">' + status.label + '</span></div>' +
       '<div class="profit-stats">' +
@@ -2648,7 +2647,7 @@
     const st = profitStatus(curEv);
     const best = cross.feasible.slice().sort(function (a, b) { return b.ev.perEnergy - a.ev.perEnergy; })[0];
     let html = '<div class="grid section-gap">';
-    html += '<section class="card col-12 profit-hero-card"><div class="card-head"><div><h2 class="card-title">制作收益 · ' + U.esc(item.name) + '</h2><p class="card-sub">同一物品、同一筛选；只统计可做区服，缺价区服不补基准价</p></div><div class="card-tools">' + profitSeasonBadge() + (auditRecipeForItem ? gradeBadge(auditRecipeForItem.g, { title: '严格购买口径；自产另计' }) : '') + '<span class="profit-status ' + (cross.feasibleCount ? 'ok' : 'missing') + '">' + cross.feasibleCount + ' / ' + cross.total + ' 服可做</span></div></div><div class="card-body">';
+    html += '<section class="card col-12 profit-hero-card"><div class="card-head"><div><h2 class="card-title">制作收益 · ' + U.esc(item.name) + '</h2><p class="card-sub">同一物品、同一筛选；固定价优先；只统计可做区服，缺价区服不补基准价</p></div><div class="card-tools">' + profitSeasonBadge() + (auditRecipeForItem ? gradeBadge(auditRecipeForItem.g, { title: '严格购买口径；自产另计' }) : '') + '<span class="profit-status ' + (cross.feasibleCount ? 'ok' : 'missing') + '">' + cross.feasibleCount + ' / ' + cross.total + ' 服可做</span></div></div><div class="card-body">';
     html += '<div class="profit-summary"><div class="profit-main"><span class="big ' + (cross.median != null && cross.median >= 0 ? 'pos' : 'neg') + '">' + (cross.median != null ? U.fmt(cross.median, 2) : '—') + '</span><span class="unit">金 / 精力 · 跨服中位</span></div><div class="profit-stats">' +
       '<div><span>可做区服</span><b class="pos">' + cross.feasibleCount + '</b></div>' +
       '<div><span>不可核价</span><b class="neg">' + (cross.total - cross.feasibleCount) + '</b></div>' +
@@ -4593,11 +4592,12 @@
     const items = filteredItems(params());
     const out = [['物品', '技艺', '类型', '品阶', '来源', '本服单价(金)', '价格状态', '更新时间', '核验状态', '来源说明']];
     items.forEach(function (it) {
-      const p = Store.price(Store.state.serverId, it.id);
+      const p = Store.priceForCalc(Store.state.serverId, it.id);
       out.push([
         it.name, skill(it.skillId).name, it.kind === 'product' ? '成品' : '材料', tier(it.tier).name,
-        it.source, p.missing ? '' : U.round(p.v, 2), p.missing ? '缺价' : p.user ? '已校准' : '示例价',
-        p.user ? U.fmtTime(p.t) : '示例', it.custom ? '自定义' : it.verified ? '名目已核验' : '未核验', it.origin || ''
+        it.source, p.missing ? '' : U.round(p.v, 2), p.missing ? '缺价' : p.fixed ? '固定' : p.user ? '已校准' : '示例价',
+        p.missing ? '—' : p.fixed ? U.fmtTime(p.t || (Store.fixedPrice(it.id) || {}).updatedAt) : p.user ? U.fmtTime(p.t) : '示例',
+        it.custom ? '自定义' : it.verified ? '名目已核验' : '未核验', it.origin || ''
       ]);
     });
     const stoneUpdated = Stone.priceUpdatedAt ? Stone.priceUpdatedAt() : 0;
@@ -5871,7 +5871,6 @@
       const isGather = r.type === 'gather';
       const a = isGather ? null : (auditByRecipe[r.recipe.id] || null);
       const calc = Object.assign({}, r.calc);
-      if (a) { calc.perEnergy = a.perE; calc.profit = a.profit; calc.energy = a.energy; calc.missing = a.perE == null; }
       return Object.assign({}, r, {
         calc: calc, land: a,
         landGrade: isGather ? 'G' : (a ? a.grade : 'C')
