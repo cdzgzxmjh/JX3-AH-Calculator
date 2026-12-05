@@ -54,7 +54,16 @@ function createBreakthrough(BT, catalog, getState) {
   const itemOf = function (idx) { return items[idx] || { n: '未知物品' }; };
   const skillMeta = function (id) { return (catalog.skills || []).find(function (s) { return s.id === id; }) || { id: id, name: id }; };
   const chanceOf = function (v) { return v == null ? 1 : Math.max(0, Math.min(1, num(v))); };
-  const quantity = function (o, mode) { return (mode === 'low' ? o[1] : mode === 'high' ? o[2] : (o[1] + o[2]) / 2) * chanceOf(o[3]); };
+  const quantity = function (o, mode) {
+    const base = (mode === 'low' ? o[1] : mode === 'high' ? o[2] : (o[1] + o[2]) / 2) * chanceOf(o[3]);
+    const state = getState && getState();
+    const s = (state && state.settings) || {};
+    const mult = Number(s.outputQtyMultiplier);
+    const crit = Number(s.critRate);
+    const m = Number.isFinite(mult) && mult > 0 ? Math.min(5, mult) : 1;
+    const c = Number.isFinite(crit) && crit > 0 ? Math.min(1, crit) : 0;
+    return base * m * (1 + c);
+  };
   // 用户价格：固定价（用户明确「固定」）> 手动校准价 > 本服脚本报价 > 突破快照。
   // 与核心 Store.priceForCalc 口径一致，避免同一物品在突破页与行情页取价不同。
   // 固定价表存 {v,source,updatedAt}，手动价存 {v,t}；兼容直接存数字的旧状态。

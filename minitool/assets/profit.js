@@ -52,11 +52,27 @@
     }
   }
 
+  function outputSettings() {
+    try {
+      const C = window.JX3Core;
+      const s = C && C.Store && C.Store.state && C.Store.state.settings;
+      const mult = Number(s && s.outputQtyMultiplier);
+      const crit = Number(s && s.critRate);
+      return {
+        mult: Number.isFinite(mult) && mult > 0 ? Math.min(5, mult) : 1,
+        crit: Number.isFinite(crit) && crit > 0 ? Math.min(1, crit) : 0
+      };
+    } catch (e) {
+      return { mult: 1, crit: 0 };
+    }
+  }
+
   function outputBaseQty(o) {
     if (!o) return 1;
     const min = Number(o.qtyMin), max = Number(o.qtyMax);
-    if (min > 0 && max > min) return (min + max) / 2;
-    return Number(o.qty) || 0;
+    const base = min > 0 && max > min ? (min + max) / 2 : Number(o.qty) || 0;
+    const mods = outputSettings();
+    return base * mods.mult * (1 + mods.crit);
   }
 
   function outputChance(o) {

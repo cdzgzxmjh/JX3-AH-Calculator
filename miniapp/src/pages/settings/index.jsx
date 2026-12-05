@@ -24,6 +24,8 @@ function Settings() {
   const [gatherEnergy, setGatherEnergy] = useState(String(state.settings.gatherEnergy));
   const [craftEnergy, setCraftEnergy] = useState(String(state.settings.craftEnergy));
   const [tax, setTax] = useState(String(Number(((state.settings.taxRate || 0) * 100).toFixed(1))));
+  const [outMult, setOutMult] = useState(String(Number((((state.settings.outputQtyMultiplier == null ? 1 : state.settings.outputQtyMultiplier) * 100)).toFixed(1))));
+  const [crit, setCrit] = useState(String(Number(((state.settings.critRate || 0) * 100).toFixed(1))));
   const [backup, setBackup] = useState('');
   const [importText, setImportText] = useState('');
   const [syncing, setSyncing] = useState(false);
@@ -132,6 +134,28 @@ function Settings() {
     }
     actions.setTaxRate(n);
     Taro.showToast({ title: '交易税已保存', icon: 'none' });
+  }
+
+  function saveOutMult(value) {
+    const n = Number(value);
+    if (!Number.isFinite(n) || n < 1 || n > 500) {
+      Taro.showToast({ title: '普通产出修正需在 1–500% 之间', icon: 'none' });
+      setOutMult(String(Number((((state.settings.outputQtyMultiplier == null ? 1 : state.settings.outputQtyMultiplier) * 100)).toFixed(1))));
+      return;
+    }
+    actions.setSetting('outputQtyMultiplier', Math.max(1, n) / 100);
+    Taro.showToast({ title: '普通产出修正已保存', icon: 'none' });
+  }
+
+  function saveCrit(value) {
+    const n = Number(value);
+    if (!Number.isFinite(n) || n < 0 || n > 100) {
+      Taro.showToast({ title: '暴击率需在 0–100% 之间', icon: 'none' });
+      setCrit(String(Number(((state.settings.critRate || 0) * 100).toFixed(1))));
+      return;
+    }
+    actions.setSetting('critRate', n / 100);
+    Taro.showToast({ title: '暴击率已保存', icon: 'none' });
   }
 
   function copyBackup() {
@@ -330,6 +354,18 @@ function Settings() {
                 <Text className='form-label'>交易税率（%）</Text>
                 <Input className='input' type='digit' value={tax} onInput={function (e) { setTax(e.detail.value); }}
                   onBlur={function () { saveTax(tax); }} />
+              </View>
+              <View className='form-grid'>
+                <View className='form-field'>
+                  <Text className='form-label'>普通产出修正（%）</Text>
+                  <Input className='input' type='digit' value={outMult} onInput={function (e) { setOutMult(e.detail.value); }}
+                    onBlur={function () { saveOutMult(outMult); }} />
+                </View>
+                <View className='form-field'>
+                  <Text className='form-label'>暴击额外产出率（%）</Text>
+                  <Input className='input' type='digit' value={crit} onInput={function (e) { setCrit(e.detail.value); }}
+                    onBlur={function () { saveCrit(crit); }} />
+                </View>
               </View>
               <View className='form-grid'>
                 <View className='form-field'>

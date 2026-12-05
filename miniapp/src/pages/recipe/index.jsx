@@ -502,7 +502,7 @@ function Recipe() {
           <View className='v2-kv'><Text className='k'>毛利率</Text><Text className='v'>{calc.margin == null ? '—' : fmtPct(calc.margin, 1)}</Text></View>
           <View className='v2-kv'><Text className='k'>数据口径</Text><Text className='v'>{basisText} · 扣 {fmtPct(state.settings.taxRate, 0)} 税</Text></View>
           <View className='v2-tiny' style={{ marginTop: '10rpx' }}>
-            未计暴击额外产出与署名溢价。{recipe.note ? '备注：' + recipe.note : ''}
+            暴击额外产出可在设置中填暴击率估算；署名溢价未计入。{recipe.note ? '备注：' + recipe.note : ''}
             {recipe.origin ? ' 来源：' + recipe.origin : ''}
           </View>
         </View>

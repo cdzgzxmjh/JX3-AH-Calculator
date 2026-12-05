@@ -655,7 +655,7 @@
             '<div class="info-row"><span class="k">精力用尽</span><span class="v">' + U.fmtInt(sim.used) + ' / ' + U.fmtInt(sim.budget) + '</span></div>'
           : emptyState('暂无正向收益配方', '补齐材料与产物价格，或检查成本口径。', '<a class="btn btn-sm" href="' + Route.href('/prices') + '">去校准价格</a>', 'coin')) +
         '</div>' +
-        '<div class="card-foot"><span>已扣 ' + U.fmtPct(currentTaxRate(), 0) + ' 交易税，不含暴击额外产出</span><span class="spacer"></span>' +
+        '<div class="card-foot"><span>已扣 ' + U.fmtPct(currentTaxRate(), 0) + ' 交易税，不含未在设置中填写的暴击额外产出</span><span class="spacer"></span>' +
         '<button class="btn btn-sm btn-ghost" data-action="open-settings">调整预算</button></div>' +
       '</aside>' +
     '</div>';
@@ -1308,7 +1308,7 @@
       (DATA.meta.sources.length > listed.length ? ' · 等 ' + DATA.meta.sources.length + ' 项' : '');
     return '<div class="data-foot">' + icon('shield') +
       '<div><b style="color:var(--muted)">苍生铸世 · 50 级数据口径</b> · 核验于 ' + U.esc(DATA.meta.verifiedAt) +
-      ' · 制造配方/等级/精力/材料来自 JX3BOX 当前版本 API（2026-11-18），收录 ' + DATA.recipes.length + ' 条配方；区间产出数量按 JX3BOX 技艺助手 Min~Max 中点计（未计暴击额外产出）。价格采用 JX3BOX 17 个服务器拍卖样本（梦江南 ' + (DATA.meta.priceCoverage ? DATA.meta.priceCoverage.updated : '—') + '/' + (DATA.meta.priceCoverage ? DATA.meta.priceCoverage.total : '—') + ' 项有效），无报价回退梦江南示例价；采集产出名称已核验，区间数量按中点、掉率按期望折算。售价按 ' + U.fmtPct(currentTaxRate(), 0) + ' 交易税折算；五行石公式可在五行石页编辑。请以本服交易行为准。' +
+      ' · 制造配方/等级/精力/材料来自 JX3BOX 当前版本 API（2026-11-18），收录 ' + DATA.recipes.length + ' 条配方；区间产出数量按 JX3BOX 技艺助手 Min~Max 中点计；暴击额外产出可在设置中填暴击率估算。价格采用 JX3BOX 17 个服务器拍卖样本（梦江南 ' + (DATA.meta.priceCoverage ? DATA.meta.priceCoverage.updated : '—') + '/' + (DATA.meta.priceCoverage ? DATA.meta.priceCoverage.total : '—') + ' 项有效），无报价回退梦江南示例价；采集产出名称已核验，区间数量按中点、掉率按期望折算。售价按 ' + U.fmtPct(currentTaxRate(), 0) + ' 交易税折算；五行石公式可在五行石页编辑。请以本服交易行为准。' +
       '<div style="margin-top:4px">来源：' + sources + '</div></div>' +
       '<div class="links"><button class="btn btn-sm" data-action="open-data">数据说明</button>' +
       '<button class="btn btn-sm" data-action="open-settings">设置</button></div></div>';
@@ -1723,7 +1723,7 @@
     html += '<div class="grid section-gap"><section class="card col-12"><div class="card-head"><div><h2 class="card-title">八技艺横评</h2><p class="card-sub">' + (strategy === 'gold' ? '同一收益比档位，按合计收益从高到低排序' : '仅按总精力（省心策略按次数）从少到多排序') + '</p></div></div><div class="table-wrap"><table class="data compact"><thead><tr><th>#</th><th>技艺</th><th class="num">总精力</th><th class="num">次数</th>' + (strategy === 'gold' ? '<th class="num">突破材料</th><th class="num">合计收益</th>' : '') + '</tr></thead><tbody>' + sum.map(function (x, i) { return '<tr class="clickable" data-bt-skill="' + U.esc(x.skillId) + '" tabindex="0"><td>' + (x.enough ? i + 1 : '待补全') + '</td><td>' + U.esc(x.name) + '</td><td class="num">' + U.fmtInt(x.energy) + '</td><td class="num">' + U.fmtInt(x.crafts) + '</td>' + (strategy === 'gold' ? '<td class="num">' + U.fmt(x.gateCost, 0) + '</td><td class="num">' + btProfit(x.total) + '</td>' : '') + '</tr>'; }).join('') + '</tbody></table></div></section></div>';
 
     html += '<div class="grid section-gap"><section class="card col-12"><div class="card-body">' +
-      notice('经验模型：' + U.esc(meta.expModel.description) + '。暂按八技艺共用门槛，非观测等级及技艺间差异尚未核实，可能影响制作次数、路线及收益；采集经验按 ' + U.fmtInt(meta.gatherExp) + ' 估算。突破材料与门槛来自 JX3BOX 攻略与成就库，配方数据来自技艺接口，优先使用本服脚本 JX3BOX 报价；你开启「固定」或手动校准过的物品按你的价格计算（有价无市的品类建议设为固定价），无报价时不使用示例价或跨服回退；产出按拍卖价成交估算，未计市场深度与暴击，量产会压低实际成交价。', 'info') +
+      notice('经验模型：' + U.esc(meta.expModel.description) + '。暂按八技艺共用门槛，非观测等级及技艺间差异尚未核实，可能影响制作次数、路线及收益；采集经验按 ' + U.fmtInt(meta.gatherExp) + ' 估算。突破材料与门槛来自 JX3BOX 攻略与成就库，配方数据来自技艺接口，优先使用本服脚本 JX3BOX 报价；你开启「固定」或手动校准过的物品按你的价格计算（有价无市的品类建议设为固定价），无报价时不使用示例价或跨服回退；产出按拍卖价成交估算，未计市场深度；暴击率可在设置中填，量产会压低实际成交价。', 'info') +
       '<p class="tiny dim">数据版本 ' + U.esc(meta.version) + ' · 目录报价 ' + U.esc(String(DATA.meta.priceUpdatedAt || '')) + ' · 突破报价 ' + U.esc(String(meta.priceUpdatedAt || '')) + ' · 参考：' +
       '<span>JX3BOX 生活技艺升级攻略（离线版不打开外链）</span></p>' +
       '</div></section></div>';
@@ -4133,7 +4133,7 @@
       '<div class="info-row"><span class="k">满 ' + U.fmtInt(settings().energyBudget) + ' 精力可做</span><span class="v">' + (c.energy > 0 ? Math.floor(settings().energyBudget / c.energy) + ' 次' : '—') + '</span></div>' +
       '<div class="info-row"><span class="k">毛利率</span><span class="v">' + (c.margin == null ? '—' : U.fmtPct(c.margin, 1)) + '</span></div>' +
       '</div>';
-    html += '<p class="tiny dim" style="line-height:16px;margin-top:10px">成本 = Σ（材料数量 × 单价）+ 手续费；利润 = 税后产值 − 成本；精力收益 = 利润 ÷ 精力。售价已扣交易税；暴击额外产出与署名溢价未自动计入。</p>';
+    html += '<p class="tiny dim" style="line-height:16px;margin-top:10px">成本 = Σ（材料数量 × 单价）+ 手续费；利润 = 税后产值 − 成本；精力收益 = 利润 ÷ 精力。售价已扣交易税；暴击额外产出可在设置中填暴击率估算；署名溢价未自动计入。</p>';
 
     if (r.note) {
       html += '<div class="section-title">备注<span class="line"></span></div><p style="font-size:12px;line-height:18px;color:var(--muted)">' + U.esc(r.note) + '</p>';
@@ -4454,6 +4454,8 @@
     return '<div class="form-grid">' +
       '<label class="form-field"><span>精力预算（模拟用）</span><input class="input" type="number" min="0" step="100" data-setting="energyBudget" value="' + st.energyBudget + '"><span class="hint">用于满精力预估与对比次数</span></label>' +
       '<label class="form-field"><span>交易税率（%）</span><input class="input" type="number" min="0" max="100" step="0.5" data-setting="taxRate" value="' + U.fmt(currentTaxRate() * 100, 1) + '"><span class="hint">默认 5%，按产物售价扣除</span></label>' +
+      '<label class="form-field"><span>普通产出修正（%）</span><input class="input" type="number" min="1" max="500" step="0.5" data-setting="outputQtyMultiplier" value="' + U.fmt((st.outputQtyMultiplier == null ? 1 : st.outputQtyMultiplier) * 100, 1) + '"><span class="hint">默认 100%；JX3BOX 2~3 的平均为 2.5，单配方可在「编辑配方 → 平均产出」直接改</span></label>' +
+      '<label class="form-field"><span>暴击额外产出率（%）</span><input class="input" type="number" min="0" max="100" step="0.1" data-setting="critRate" value="' + U.fmt((st.critRate || 0) * 100, 1) + '"><span class="hint">0 = 不计暴击；按普通平均产出叠加</span></label>' +
       '<label class="form-field"><span>默认主题</span><select class="select" data-setting="theme"><option value="light"' + (st.theme === 'light' ? ' selected' : '') + '>亮色</option><option value="dark"' + (st.theme !== 'light' ? ' selected' : '') + '>暗色</option></select></label>' +
       '<label class="form-field"><span>新建采集默认精力</span><input class="input" type="number" min="1" step="1" data-setting="gatherEnergy" value="' + st.gatherEnergy + '"></label>' +
       '<label class="form-field"><span>新建制造默认精力</span><input class="input" type="number" min="1" step="1" data-setting="craftEnergy" value="' + st.craftEnergy + '"></label>' +
@@ -4529,7 +4531,7 @@
       '<div class="notice">' + icon('alert') + '<div>' +
         '<b>制造配方/等级/精力/材料/产出范围来自 JX3BOX 技艺助手 API（2026-11-18）；产出价优先用样本价，缺失/异常时按成本估算示例。</b>' +
         '旧版本（90/100/130 级）数值不适用；采集为待实测示例。采集在游戏内消耗体力，本工具按精力口径统一折算，可在设置中调整默认值。' +
-        '交易税已按设置中的税率从售价扣除；暴击额外产出、署名溢价与市场深度未自动计入。五行石 7/8 级无稳定保底公式，默认爆率仅用于盈亏线，可在五行石页编辑。' +
+        '交易税已按设置中的税率从售价扣除；暴击额外产出可在设置中填暴击率估算；署名溢价与市场深度未自动计入。五行石 7/8 级无稳定保底公式，默认爆率仅用于盈亏线，可在五行石页编辑。' +
       '</div></div>' +
       '<div class="section-title">来源<span class="line"></span></div>' + src +
       '<p class="tiny dim" style="margin-top:10px">' + U.esc(DATA.meta.disclaimer) + '</p>';
@@ -5016,6 +5018,8 @@
         }
         if (patch.theme) patch.themePicked = true;
         if (patch.taxRate != null) patch.taxRate = Math.max(0, Math.min(100, Number(patch.taxRate) || 0)) / 100;
+        if (patch.outputQtyMultiplier != null) patch.outputQtyMultiplier = Math.max(1, Math.min(500, Number(patch.outputQtyMultiplier) || 1)) / 100;
+        if (patch.critRate != null) patch.critRate = Math.max(0, Math.min(100, Number(patch.critRate) || 0)) / 100;
         if (patch.energyBudget != null) patch.energyBudget = Math.max(0, Math.round(patch.energyBudget));
         if (patch.gatherEnergy != null) patch.gatherEnergy = Math.max(1, Math.round(patch.gatherEnergy));
         if (patch.craftEnergy != null) patch.craftEnergy = Math.max(1, Math.round(patch.craftEnergy));
@@ -5407,6 +5411,8 @@
       let v = t.type === 'number' ? Number(t.value) : t.value;
       if (t.type === 'number' && !Number.isFinite(v)) v = 0;
       if (key === 'taxRate') v = Math.max(0, Math.min(100, v)) / 100;
+      if (key === 'outputQtyMultiplier') v = Math.max(1, Math.min(500, v)) / 100;
+      if (key === 'critRate') v = Math.max(0, Math.min(100, v)) / 100;
       if (key === 'energyBudget') v = Math.max(0, Math.round(v));
       Store.updateSettings(key === 'theme' ? { theme: v, themePicked: true } : { [key]: v });
       render();

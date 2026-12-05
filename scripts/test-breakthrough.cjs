@@ -119,6 +119,14 @@ function fixture() {
   near(manualMin.levels[0].econ.mats[0].unit, 7, 'the min basis still compares self-craft for manual prices');
 }
 {
+  // 突破模型也必须读取全局产出修正/暴击率。
+  const { model, state } = fixture();
+  state.settings.outputQtyMultiplier = 2;
+  state.settings.critRate = 0.5;
+  const r = model.analyze('duanzao', 'gold', 'mid');
+  near(r.levels[0].econ.outs[0].qty, 30, '突破产出应叠加普通修正与暴击率');
+}
+{
   // 采集金币最优：固定价必须参与采集点比较；精力最优仍按等级递进。
   const state = {
     serverId: catalog.servers[0].id,

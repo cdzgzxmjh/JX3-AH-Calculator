@@ -104,7 +104,27 @@ const SID = C.Store.state.serverId;
   assert.ok(stats.calibrated > 0, '已定价比例大于 0');
 }
 
-// 6. 旧存档升级后应拿到新目录的中点产量，并保留固定价。
+// 6. 全局产出修正/暴击率必须可调，且能进入核心、制作收益和固定价计算。
+{
+  C.Store.updateSettings({ outputQtyMultiplier: 1.1, critRate: 0.05 });
+  const q = C.Calc.outputQuantity({ qty: 2, qtyMin: 2, qtyMax: 3, chance: 1 });
+  near(q.expectedQty, 2.5 * 1.1 * 1.05, '普通产出修正与暴击率叠加');
+  const sauce = D.recipes.find(function (r) { return r.name === '酱料'; });
+  const c = C.Calc.recipe(sauce, { serverId: SID, basis: 'market' });
+  near(c.outputValueGross, c.outputs[0].unit * 2.5 * 1.1 * 1.05, '配方产值使用可调产出');
+  const point = { quotes: D.serverPrices[SID] || {}, catalog: Object.fromEntries(D.items.map(function (i) { return [i.id, i.base]; })) };
+  const ev = P.evaluate(sauce.outputs[0].item, point, 0.05);
+  near(ev.gross, ev.sale * 2.5 * 1.1 * 1.05, '制作收益使用可调产出');
+  const gather = D.recipes.find(function (r) { return r.kind === 'gather'; });
+  const g = C.Calc.recipe(gather, { serverId: SID, basis: 'market' });
+  const gBase = Number(gather.outputs[0].qtyMin) > 0 && Number(gather.outputs[0].qtyMax) > Number(gather.outputs[0].qtyMin)
+    ? (Number(gather.outputs[0].qtyMin) + Number(gather.outputs[0].qtyMax)) / 2
+    : Number(gather.outputs[0].qty);
+  near(g.outputs[0].expectedQty, gBase * (gather.outputs[0].chance == null ? 1 : gather.outputs[0].chance), '采集不受制造产出修正影响');
+  C.Store.updateSettings({ outputQtyMultiplier: 1, critRate: 0 });
+}
+
+// 7. 旧存档升级后应拿到新目录的中点产量，并保留固定价。
 {
   const old = JSON.parse(JSON.stringify(C.Store.state));
   old.seedVersion = 'v3.9-medicine-2026-11-22';
@@ -117,7 +137,7 @@ const SID = C.Store.state.serverId;
   near(migrated.fixedPrices.gancao.v, 12.34, '迁移应保留固定价');
 }
 
-// 7. 小工具/小程序目录同样必须是区间中点，避免端间默认产量不一致。
+// 8. 小工具/小程序目录同样必须是区间中点，避免端间默认产量不一致。
 {
   const checkData = function (data, label) {
     let ranges = 0;

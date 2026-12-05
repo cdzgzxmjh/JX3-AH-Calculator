@@ -54,6 +54,8 @@ export function seedState() {
       basis: 'market',
       taxRate: 0.05,
       taxRateVersion: 1,
+      outputQtyMultiplier: 1,
+      critRate: 0,
       theme: 'tech',
       themeVersion: 2,
       themePicked: true
@@ -175,11 +177,17 @@ export function priceOf(state, itemId, serverId) {
   return { v: v, t: SEED_TS, user: false, seed: true, quote: q != null, missing: !(v > 0) };
 }
 
-function outputQuantity(o) {
+function outputQuantity(o, state, applyModifiers) {
   const min = Number(o.qtyMin), max = Number(o.qtyMax);
-  const qty = min > 0 && max > min ? (min + max) / 2 : num(o.qty);
+  const base = min > 0 && max > min ? (min + max) / 2 : num(o.qty);
   const chance = o.chance == null ? 1 : Math.max(0, Math.min(1, num(o.chance)));
-  return { qty: qty, chance: chance, expectedQty: qty * chance };
+  const s = (state && state.settings) || {};
+  const mult = Number(s.outputQtyMultiplier);
+  const crit = Number(s.critRate);
+  const m = applyModifiers === false ? 1 : Number.isFinite(mult) && mult > 0 ? Math.min(5, mult) : 1;
+  const c = applyModifiers === false ? 0 : Number.isFinite(crit) && crit > 0 ? Math.min(1, crit) : 0;
+  const adjusted = base * m * (1 + c);
+  return { qty: base, effectiveQty: adjusted, chance: chance, expectedQty: adjusted * chance };
 }
 
 export function unitCost(state, itemId, opts, stack) {
@@ -198,7 +206,7 @@ export function unitCost(state, itemId, opts, stack) {
   producers.forEach(function (r) {
     const c = calcRecipe(state, r, opts, nextStack);
     if (c.missingMaterials) return;
-    const outQty = r.outputs.reduce(function (sum, o) { return sum + (o.item === itemId ? outputQuantity(o).expectedQty : 0); }, 0);
+    const outQty = r.outputs.reduce(function (sum, o) { return sum + (o.item === itemId ? outputQuantity(o, state, true).expectedQty : 0); }, 0);
     if (!(outQty > 0)) return;
     const unit = c.totalCost / outQty;
     if (!best || unit < best.value) {
@@ -236,7 +244,7 @@ export function calcRecipe(state, recipe, opts, stack) {
   (recipe.outputs || []).forEach(function (o) {
     const item = findItem(state, o.item);
     const p = priceOf(state, o.item, serverId);
-    const output = outputQuantity(o);
+    const output = outputQuantity(o, state, recipe.kind !== 'gather');
     const sub = p.v * output.expectedQty;
     const missing = p.missing && output.expectedQty > 0;
     outputValueGross += sub;

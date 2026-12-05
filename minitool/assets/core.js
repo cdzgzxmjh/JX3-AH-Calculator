@@ -170,6 +170,9 @@
         includeIncomplete: false,
         taxRate: 0.05,
         taxRateVersion: 1,
+        // 产出估算：100% = JX3BOX 区间中点；暴击率按基础平均产出叠加。
+        outputQtyMultiplier: 1,
+        critRate: 0,
         theme: 'light',
         themePicked: false,
         themeVersion: 1
@@ -657,11 +660,24 @@
     return { value: p, source: a.s || '主城商店', access: a };
   }
 
-  function outputQuantity(o) {
+  function outputSettings() {
+    const s = (Store.state && Store.state.settings) || {};
+    const mult = Number(s.outputQtyMultiplier);
+    const crit = Number(s.critRate);
+    return {
+      mult: Number.isFinite(mult) && mult > 0 ? Math.min(5, mult) : 1,
+      crit: Number.isFinite(crit) && crit > 0 ? Math.min(1, crit) : 0
+    };
+  }
+
+  function outputQuantity(o, applyModifiers) {
     const min = Number(o.qtyMin), max = Number(o.qtyMax);
-    const qty = min > 0 && max > min ? (min + max) / 2 : U.num(o.qty);
+    const base = min > 0 && max > min ? (min + max) / 2 : U.num(o.qty);
     const chance = o.chance == null ? 1 : Math.max(0, Math.min(1, U.num(o.chance)));
-    return { qty: qty, chance: chance, expectedQty: qty * chance };
+    // 普通产出修正/暴击只作用于制造；采集仍按单次采集产出。
+    const mods = applyModifiers === false ? { mult: 1, crit: 0 } : outputSettings();
+    const adjusted = base * mods.mult * (1 + mods.crit);
+    return { qty: base, effectiveQty: adjusted, chance: chance, expectedQty: adjusted * chance };
   }
 
   const Calc = {
@@ -705,7 +721,7 @@
       producers.forEach(function (r) {
         const c = Calc.recipe(r, opts, nextStack);
         if (c.missingMaterials) return;
-        const outQty = r.outputs.reduce(function (sum, o) { return sum + (o.item === itemId ? outputQuantity(o).expectedQty : 0); }, 0);
+        const outQty = r.outputs.reduce(function (sum, o) { return sum + (o.item === itemId ? outputQuantity(o, true).expectedQty : 0); }, 0);
         if (!(outQty > 0)) return;
         const unit = c.totalCost / outQty;
         if (!best || unit < best.value) {
@@ -753,7 +769,7 @@
       (recipe.outputs || []).forEach(function (o) {
         const item = itemOf(o.item);
         const p = Store.priceForCalc(serverId, o.item);
-        const output = outputQuantity(o);
+        const output = outputQuantity(o, recipe.kind !== 'gather');
         const sub = p.v * output.expectedQty;
         const missing = p.missing && output.expectedQty > 0;
         outputValueGross += sub;
