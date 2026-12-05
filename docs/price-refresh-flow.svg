@@ -1,0 +1,200 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1640" height="2200" viewBox="0 0 1640 2200" font-family="PingFang SC, Hiragino Sans GB, Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif">
+<defs>
+  <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M 0 0 L 10 5 L 0 10 z" fill="#64748b"/>
+  </marker>
+  <marker id="arrowred" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M 0 0 L 10 5 L 0 10 z" fill="#c2413b"/>
+  </marker>
+</defs>
+<rect width="1640" height="2200" fill="#f4f7fb"/>
+<rect x="0" y="0" width="1640" height="150" fill="#ffffff"/>
+<line x1="0" y1="150" x2="1640" y2="150" stroke="#e2e8f0" stroke-width="1"/>
+<rect x="60" y="46" width="8" height="64" rx="4" fill="#2f6fed"/>
+<text x="84" y="88" font-size="38" fill="#0f172a" font-weight="700" text-anchor="start" opacity="1.0">剑网3物价助手 · 物价刷新机制</text>
+<text x="84" y="124" font-size="16" fill="#475569" font-weight="400" text-anchor="start" opacity="1.0">数据源 JX3BOX 拍卖 · 17 个区服 × 1117 个物品 · 时间均为 Asia/Shanghai</text>
+<rect x="1236" y="52" width="344" height="62" rx="31" fill="#eaf2ff" stroke="#a8c8f0" stroke-width="1.2"/>
+<text x="1408" y="78" font-size="14.5" fill="#1e4e8c" font-weight="700" text-anchor="middle" opacity="1.0">最近 100 次巡检 · 100% 成功</text>
+<text x="1408" y="100" font-size="13.5" fill="#3b6fb5" font-weight="400" text-anchor="middle" opacity="1.0">落点 ≈ 24 个节点 / 天</text>
+<rect x="60" y="170" width="1020" height="220" rx="18" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+<rect x="60" y="170" width="6" height="220" rx="3" fill="#2f6fed" opacity="0.85"/>
+<text x="82" y="200" font-size="17" fill="#1e293b" font-weight="700" text-anchor="start" opacity="1.0">① 触发 · 每 30 分钟一次巡检</text>
+<rect x="85" y="220" width="300" height="130" rx="12" fill="#eaf2ff" stroke="#a8c8f0" stroke-width="1.4"/>
+<text x="101" y="247" font-size="15.5" fill="#1e4e8c" font-weight="700" text-anchor="start" opacity="1.0">Cloudflare Worker cron</text>
+<text x="101" y="272" font-size="14" fill="#475569" font-weight="400" text-anchor="start" opacity="1.0">每天 48 次：:06 / :36</text>
+<text x="101" y="293" font-size="14" fill="#475569" font-weight="400" text-anchor="start" opacity="1.0">workflow_dispatch · ref=main</text>
+<rect x="405" y="220" width="300" height="130" rx="12" fill="#eaf2ff" stroke="#a8c8f0" stroke-width="1.4"/>
+<text x="421" y="247" font-size="15.5" fill="#1e4e8c" font-weight="700" text-anchor="start" opacity="1.0">GitHub Actions schedule</text>
+<text x="421" y="272" font-size="14" fill="#475569" font-weight="400" text-anchor="start" opacity="1.0">每 2 小时 :31（UTC）兜底</text>
+<text x="421" y="293" font-size="14" fill="#475569" font-weight="400" text-anchor="start" opacity="1.0">外部调度失效时仍会跑</text>
+<rect x="725" y="220" width="330" height="130" rx="12" fill="#eaf2ff" stroke="#a8c8f0" stroke-width="1.4"/>
+<text x="741" y="247" font-size="15.5" fill="#1e4e8c" font-weight="700" text-anchor="start" opacity="1.0">手动 / 本地触发</text>
+<text x="741" y="272" font-size="14" fill="#475569" font-weight="400" text-anchor="start" opacity="1.0">workflow_dispatch</text>
+<text x="741" y="293" font-size="14" fill="#475569" font-weight="400" text-anchor="start" opacity="1.0">或 ./scripts/update-prices.sh</text>
+<line x1="235" y1="350" x2="235" y2="372" stroke="#64748b" stroke-width="1.8"/>
+<line x1="555" y1="350" x2="555" y2="372" stroke="#64748b" stroke-width="1.8"/>
+<line x1="890" y1="350" x2="890" y2="372" stroke="#64748b" stroke-width="1.8"/>
+<line x1="235" y1="372" x2="890" y2="372" stroke="#64748b" stroke-width="1.8"/>
+<line x1="555" y1="372" x2="555" y2="410" stroke="#64748b" stroke-width="1.8" marker-end="url(#arrow)"/>
+<rect x="60" y="410" width="1020" height="190" rx="18" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+<rect x="60" y="410" width="6" height="190" rx="3" fill="#2f6fed" opacity="0.85"/>
+<text x="82" y="440" font-size="17" fill="#1e293b" font-weight="700" text-anchor="start" opacity="1.0">② GitHub Actions · Update JX3 prices（Ubuntu · Node 20）</text>
+<rect x="85" y="460" width="970" height="120" rx="12" fill="#eaf8f0" stroke="#9bd6b5" stroke-width="1.4"/>
+<text x="101" y="484" font-size="14" fill="#475569" font-weight="400" text-anchor="start" opacity="1.0">checkout main → 运行 test-price-history / test-price-trends 校验</text>
+<text x="101" y="505" font-size="14" fill="#475569" font-weight="400" text-anchor="start" opacity="1.0">./scripts/update-prices.sh --web-only（抓价 + 写文件，跳过小工具打包）</text>
+<line x1="555" y1="580" x2="555" y2="620" stroke="#64748b" stroke-width="1.8" marker-end="url(#arrow)"/>
+<rect x="60" y="620" width="1020" height="200" rx="18" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+<rect x="60" y="620" width="6" height="200" rx="3" fill="#1d6b42" opacity="0.85"/>
+<text x="82" y="650" font-size="17" fill="#1e293b" font-weight="700" text-anchor="start" opacity="1.0">③ 抓取 + 清洗</text>
+<rect x="85" y="665" width="970" height="130" rx="12" fill="#eaf8f0" stroke="#9bd6b5" stroke-width="1.4"/>
+<text x="101" y="689" font-size="14" fill="#475569" font-weight="400" text-anchor="start" opacity="1.0">17 个区服逐个 POST next2.jx3box.com/api/auction（每批 35 项 · aggregate_type=hourly · 失败重试 3 次）</text>
+<text x="101" y="710" font-size="14" fill="#475569" font-weight="400" text-anchor="start" opacity="1.0">过滤：样本 &lt; 5、价格 &gt; 8× 基准；无报价回退梦江南基准价</text>
+<text x="101" y="731" font-size="14" fill="#475569" font-weight="400" text-anchor="start" opacity="1.0">记录 coverage = [有效报价, 被过滤, 无报价]</text>
+<line x1="555" y1="800" x2="555" y2="840" stroke="#64748b" stroke-width="1.8" marker-end="url(#arrow)"/>
+<rect x="60" y="840" width="1020" height="220" rx="18" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+<rect x="60" y="840" width="6" height="220" rx="3" fill="#8a5a12" opacity="0.85"/>
+<text x="82" y="870" font-size="17" fill="#1e293b" font-weight="700" text-anchor="start" opacity="1.0">④ 校验与变更判定</text>
+<line x1="200" y1="795" x2="200" y2="886" stroke="#c2413b" stroke-width="1.6" stroke-dasharray="6 5" marker-end="url(#arrowred)"/>
+<text x="210" y="820" font-size="12" fill="#a53a30" font-weight="600" text-anchor="start" opacity="1.0">异常</text>
+<rect x="85" y="890" width="250" height="95" rx="12" fill="#fff1f0" stroke="#f0a79f" stroke-width="1.4"/>
+<text x="101" y="917" font-size="15.5" fill="#a53a30" font-weight="700" text-anchor="start" opacity="1.0">全服 0 条有效报价</text>
+<text x="101" y="942" font-size="13" fill="#475569" font-weight="400" text-anchor="start" opacity="1.0">疑似接口异常</text>
+<text x="101" y="963" font-size="13" fill="#475569" font-weight="400" text-anchor="start" opacity="1.0">→ exit 1，任务失败</text>
+<polygon points="640,875 805,947 640,1019 475,947" fill="#fff6e6" stroke="#eec36e" stroke-width="1.6"/>
+<text x="640" y="941" font-size="17" fill="#8a5a12" font-weight="700" text-anchor="middle" opacity="1.0">价格有变化？</text>
+<text x="640" y="965" font-size="12.5" fill="#a1742a" font-weight="400" text-anchor="middle" opacity="1.0">与 assets/data.js 比较</text>
+<line x1="640" y1="795" x2="640" y2="871" stroke="#64748b" stroke-width="1.8" marker-end="url(#arrow)"/>
+<line x1="805" y1="947" x2="850" y2="947" stroke="#64748b" stroke-width="1.8" marker-end="url(#arrow)"/>
+<text x="820" y="935" font-size="13" fill="#8a5a12" font-weight="700" text-anchor="middle" opacity="1.0">否</text>
+<rect x="850" y="887" width="230" height="120" rx="12" fill="#fff6e6" stroke="#eec36e" stroke-width="1.4"/>
+<text x="866" y="914" font-size="15.5" fill="#8a5a12" font-weight="700" text-anchor="start" opacity="1.0">无变化</text>
+<text x="866" y="939" font-size="13.5" fill="#475569" font-weight="400" text-anchor="start" opacity="1.0">跳过写入 / 不提交</text>
+<text x="866" y="960" font-size="13.5" fill="#475569" font-weight="400" text-anchor="start" opacity="1.0">不重打 zip，运行仍 success</text>
+<text x="866" y="981" font-size="13.5" fill="#475569" font-weight="400" text-anchor="start" opacity="1.0">≈ 一半巡检命中</text>
+<line x1="640" y1="1019" x2="640" y2="1080" stroke="#64748b" stroke-width="1.8" marker-end="url(#arrow)"/>
+<text x="652" y="1052" font-size="13" fill="#1d6b42" font-weight="700" text-anchor="start" opacity="1.0">是：写入</text>
+<rect x="60" y="1080" width="1020" height="180" rx="18" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+<rect x="60" y="1080" width="6" height="180" rx="3" fill="#1d6b42" opacity="0.85"/>
+<text x="82" y="1110" font-size="17" fill="#1e293b" font-weight="700" text-anchor="start" opacity="1.0">⑤ 写入（有变化时）</text>
+<rect x="85" y="1130" width="970" height="110" rx="12" fill="#eaf8f0" stroke="#9bd6b5" stroke-width="1.4"/>
+<text x="101" y="1154" font-size="14" fill="#475569" font-weight="400" text-anchor="start" opacity="1.0">assets/data.js：serverPrices / priceUpdatedAt / serverCoverage</text>
+<text x="101" y="1175" font-size="14" fill="#475569" font-weight="400" text-anchor="start" opacity="1.0">小程序 shared/catalog.json + market/data/market-catalog.json（--web-only 跳过小工具包）</text>
+<line x1="555" y1="1240" x2="555" y2="1280" stroke="#64748b" stroke-width="1.8" marker-end="url(#arrow)"/>
+<rect x="60" y="1280" width="1020" height="210" rx="18" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+<rect x="60" y="1280" width="6" height="210" rx="3" fill="#5b3f96" opacity="0.85"/>
+<text x="82" y="1310" font-size="17" fill="#1e293b" font-weight="700" text-anchor="start" opacity="1.0">⑥ 历史与走势 · 全部落成 JSON</text>
+<rect x="85" y="1330" width="970" height="130" rx="12" fill="#f4efff" stroke="#c6b2ec" stroke-width="1.4"/>
+<text x="101" y="1354" font-size="14" fill="#475569" font-weight="400" text-anchor="start" opacity="1.0">data/price-history/index.json（按日文件重建，7.1 KB）</text>
+<text x="101" y="1375" font-size="14" fill="#475569" font-weight="400" text-anchor="start" opacity="1.0">data/price-history/days/YYYY-MM-DD.json（base 全量 + samples 增量，约 465 KB/天）</text>
+<text x="101" y="1396" font-size="14" fill="#475569" font-weight="400" text-anchor="start" opacity="1.0">data/price-trends（最近 7 天预计算） · 小工具离线历史（build-minitool 时重建）</text>
+<line x1="555" y1="1460" x2="555" y2="1510" stroke="#64748b" stroke-width="1.8" marker-end="url(#arrow)"/>
+<rect x="60" y="1510" width="1020" height="250" rx="18" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+<rect x="60" y="1510" width="6" height="250" rx="3" fill="#1e4e8c" opacity="0.85"/>
+<text x="82" y="1540" font-size="17" fill="#1e293b" font-weight="700" text-anchor="start" opacity="1.0">⑦ 提交与分支同步</text>
+<rect x="85" y="1560" width="970" height="75" rx="12" fill="#eaf8f0" stroke="#9bd6b5" stroke-width="1.4"/>
+<text x="101" y="1584" font-size="14" fill="#475569" font-weight="400" text-anchor="start" opacity="1.0">commit: chore: update JX3BOX prices → push main（rebase 冲突最多重试 5 次）</text>
+<rect x="85" y="1655" width="970" height="85" rx="12" fill="#fff6e6" stroke="#eec36e" stroke-width="1.4"/>
+<text x="101" y="1682" font-size="15.5" fill="#8a5a12" font-weight="700" text-anchor="start" opacity="1.0">Sync prices to dev</text>
+<text x="101" y="1707" font-size="13.5" fill="#475569" font-weight="400" text-anchor="start" opacity="1.0">checkout dev → 合并 main 价格层（不再抓价）</text>
+<text x="101" y="1728" font-size="13.5" fill="#475569" font-weight="400" text-anchor="start" opacity="1.0">↳ 两边同一套节点；有变化才 commit / push dev</text>
+<line x1="555" y1="1740" x2="555" y2="1780" stroke="#64748b" stroke-width="1.8" marker-end="url(#arrow)"/>
+<rect x="60" y="1780" width="1020" height="170" rx="18" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+<rect x="60" y="1780" width="6" height="170" rx="3" fill="#1c637f" opacity="0.85"/>
+<text x="82" y="1810" font-size="17" fill="#1e293b" font-weight="700" text-anchor="start" opacity="1.0">⑧ 部署</text>
+<rect x="85" y="1830" width="970" height="100" rx="12" fill="#e9f7ff" stroke="#96d2e8" stroke-width="1.4"/>
+<text x="101" y="1854" font-size="14" fill="#475569" font-weight="400" text-anchor="start" opacity="1.0">Deploy site and minitool（main）/ Deploy dev preview（dev）</text>
+<text x="101" y="1875" font-size="14" fill="#475569" font-weight="400" text-anchor="start" opacity="1.0">→ GitHub Pages 根站 + /dev/ 预览 + 小工具 zip artifact</text>
+<line x1="555" y1="1930" x2="555" y2="1970" stroke="#64748b" stroke-width="1.8" marker-end="url(#arrow)"/>
+<rect x="60" y="1965" width="1020" height="185" rx="18" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+<rect x="60" y="1965" width="6" height="185" rx="3" fill="#334155" opacity="0.85"/>
+<text x="82" y="1995" font-size="17" fill="#1e293b" font-weight="700" text-anchor="start" opacity="1.0">⑨ 客户端读取</text>
+<rect x="85" y="2015" width="310" height="115" rx="12" fill="#eef2f7" stroke="#c8d3e0" stroke-width="1.4"/>
+<text x="101" y="2042" font-size="15.5" fill="#334155" font-weight="700" text-anchor="start" opacity="1.0">Web</text>
+<text x="101" y="2067" font-size="13" fill="#475569" font-weight="400" text-anchor="start" opacity="1.0">price-trends（IndexedDB 缓存 7 天）</text>
+<text x="101" y="2088" font-size="13" fill="#475569" font-weight="400" text-anchor="start" opacity="1.0">原始节点按需读 price-history</text>
+<rect x="415" y="2015" width="310" height="115" rx="12" fill="#eef2f7" stroke="#c8d3e0" stroke-width="1.4"/>
+<text x="431" y="2042" font-size="15.5" fill="#334155" font-weight="700" text-anchor="start" opacity="1.0">小程序</text>
+<text x="431" y="2067" font-size="13" fill="#475569" font-weight="400" text-anchor="start" opacity="1.0">shared catalog</text>
+<text x="431" y="2088" font-size="13" fill="#475569" font-weight="400" text-anchor="start" opacity="1.0">云开发 prices / current</text>
+<rect x="745" y="2015" width="300" height="115" rx="12" fill="#eef2f7" stroke="#c8d3e0" stroke-width="1.4"/>
+<text x="761" y="2042" font-size="15.5" fill="#334155" font-weight="700" text-anchor="start" opacity="1.0">小红书小工具</text>
+<text x="761" y="2067" font-size="13" fill="#475569" font-weight="400" text-anchor="start" opacity="1.0">内置离线物价</text>
+<text x="761" y="2088" font-size="13" fill="#475569" font-weight="400" text-anchor="start" opacity="1.0">不联网刷新</text>
+<rect x="1110" y="170" width="470" height="470" rx="16" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+<rect x="1110" y="170" width="6" height="470" rx="3" fill="#c2413b"/>
+<text x="1136" y="204" font-size="16.5" fill="#a53a30" font-weight="700" text-anchor="start" opacity="1.0">为什么有的任务反馈「物价未刷新」</text>
+<circle cx="1138" cy="238" r="13" fill="#fdeceb" stroke="#c2413b" stroke-width="1.2"/>
+<text x="1138" y="243" font-size="13" fill="#c2413b" font-weight="700" text-anchor="middle" opacity="1.0">1</text>
+<text x="1160" y="243" font-size="14" fill="#0f172a" font-weight="600" text-anchor="start" opacity="1.0">巡检 48 次/天，源数据通常每小时才更新</text>
+<text x="1138" y="268" font-size="13" fill="#475569" font-weight="400" text-anchor="start" opacity="1.0">约一半运行本来就无变化（:06 常命中、:36 多空跑）。</text>
+<circle cx="1138" cy="305" r="13" fill="#fdeceb" stroke="#c2413b" stroke-width="1.2"/>
+<text x="1138" y="310" font-size="13" fill="#c2413b" font-weight="700" text-anchor="middle" opacity="1.0">2</text>
+<text x="1160" y="310" font-size="14" fill="#0f172a" font-weight="600" text-anchor="start" opacity="1.0">无变化时脚本主动跳过写入与提交</text>
+<text x="1138" y="335" font-size="13" fill="#475569" font-weight="400" text-anchor="start" opacity="1.0">update-jx3-prices.mjs:266 打印「价格无变化，</text>
+<text x="1138" y="354" font-size="13" fill="#475569" font-weight="400" text-anchor="start" opacity="1.0">跳过写入与重打 zip」，任务仍算 success。</text>
+<circle cx="1138" cy="395" r="13" fill="#fdeceb" stroke="#c2413b" stroke-width="1.2"/>
+<text x="1138" y="400" font-size="13" fill="#c2413b" font-weight="700" text-anchor="middle" opacity="1.0">3</text>
+<text x="1160" y="400" font-size="14" fill="#0f172a" font-weight="600" text-anchor="start" opacity="1.0">维护 / 停服期间行情冻结</text>
+<text x="1138" y="425" font-size="12.5" fill="#475569" font-weight="400" text-anchor="start" opacity="1.0">11-26（周四 07–12）、11-21、11-30 等窗口</text>
+<text x="1138" y="443" font-size="12.5" fill="#475569" font-weight="400" text-anchor="start" opacity="1.0">连续数小时 0 变化，开服后一次性补涨</text>
+<text x="1138" y="461" font-size="12.5" fill="#475569" font-weight="400" text-anchor="start" opacity="1.0">（11-26 12:08 单点 +511 项）。</text>
+<circle cx="1138" cy="495" r="13" fill="#fdeceb" stroke="#c2413b" stroke-width="1.2"/>
+<text x="1138" y="500" font-size="13" fill="#c2413b" font-weight="700" text-anchor="middle" opacity="1.0">4</text>
+<text x="1160" y="500" font-size="14" fill="#0f172a" font-weight="600" text-anchor="start" opacity="1.0">客户端只比较 priceUpdatedAt</text>
+<text x="1138" y="525" font-size="13" fill="#475569" font-weight="400" text-anchor="start" opacity="1.0">没变即提示「行情已是最新」；小工具提示</text>
+<text x="1138" y="544" font-size="13" fill="#475569" font-weight="400" text-anchor="start" opacity="1.0">「暂不支持联网刷新」，都不代表故障。</text>
+<rect x="1110" y="660" width="470" height="430" rx="16" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+<rect x="1110" y="660" width="6" height="430" rx="3" fill="#5b3f96"/>
+<text x="1136" y="694" font-size="16.5" fill="#5b3f96" font-weight="700" text-anchor="start" opacity="1.0">物价节点存在哪里？—— JSON</text>
+<text x="1138" y="728" font-size="13" fill="#475569" font-weight="400" text-anchor="start" opacity="1.0">data/price-history/index.json</text>
+<text x="1138" y="749" font-size="13" fill="#475569" font-weight="400" text-anchor="start" opacity="1.0">  ├ 18 天索引 · 区服表 · 每日 points</text>
+<text x="1138" y="770" font-size="13" fill="#475569" font-weight="400" text-anchor="start" opacity="1.0">  └ days/YYYY-MM-DD.json</text>
+<text x="1138" y="791" font-size="13" fill="#475569" font-weight="400" text-anchor="start" opacity="1.0">      base 全量 + samples[] 增量</text>
+<text x="1138" y="812" font-size="13" fill="#475569" font-weight="400" text-anchor="start" opacity="1.0">data/price-trends/（最近 7 天）</text>
+<text x="1138" y="833" font-size="13" fill="#475569" font-weight="400" text-anchor="start" opacity="1.0">minitool/…/price-history.js（JSON 内嵌）</text>
+<rect x="1138" y="900" width="414" height="150" rx="10" fill="#f8f6ff" stroke="#d9cdf2" stroke-width="1"/>
+<text x="1152" y="924" font-size="11.5" fill="#5b4b7a" font-weight="400" text-anchor="start" opacity="1.0">{</text>
+<text x="1152" y="941" font-size="11.5" fill="#5b4b7a" font-weight="400" text-anchor="start" opacity="1.0">  &quot;at&quot;: &quot;2026-12-05T20:07:38+08:00&quot;,</text>
+<text x="1152" y="958" font-size="11.5" fill="#5b4b7a" font-weight="400" text-anchor="start" opacity="1.0">  &quot;prices&quot;: { &quot;s_mengjiangnan&quot;:</text>
+<text x="1152" y="975" font-size="11.5" fill="#5b4b7a" font-weight="400" text-anchor="start" opacity="1.0">      { &quot;fengwangjiang&quot;: 188.7 } },</text>
+<text x="1152" y="992" font-size="11.5" fill="#5b4b7a" font-weight="400" text-anchor="start" opacity="1.0">  &quot;stones&quot;: { &quot;s_mengjiangnan&quot;:</text>
+<text x="1152" y="1009" font-size="11.5" fill="#5b4b7a" font-weight="400" text-anchor="start" opacity="1.0">      { &quot;6&quot;: 539.89 } }</text>
+<text x="1152" y="1026" font-size="11.5" fill="#5b4b7a" font-weight="400" text-anchor="start" opacity="1.0">}</text>
+<text x="1138" y="1074" font-size="12" fill="#64748b" font-weight="400" text-anchor="start" opacity="1.0">网页/服务器端是 JSON；小工具是把同一份 JSON 内嵌进 JS 离线发布。</text>
+<rect x="1110" y="1110" width="470" height="380" rx="16" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+<rect x="1110" y="1110" width="6" height="380" rx="3" fill="#1d6b42"/>
+<text x="1136" y="1144" font-size="16.5" fill="#1d6b42" font-weight="700" text-anchor="start" opacity="1.0">运行现状 · 2026-12-05 20:20</text>
+<text x="1138" y="1174" font-size="12.5" fill="#64748b" font-weight="600" text-anchor="start" opacity="1.0">覆盖</text>
+<text x="1204" y="1174" font-size="13.5" fill="#0f172a" font-weight="500" text-anchor="start" opacity="1.0">18 个自然日 · 393 个节点</text>
+<text x="1138" y="1204" font-size="12.5" fill="#64748b" font-weight="600" text-anchor="start" opacity="1.0">范围</text>
+<text x="1204" y="1204" font-size="13.5" fill="#0f172a" font-weight="500" text-anchor="start" opacity="1.0">11-18 14:45:04 → 12-05 20:07:38</text>
+<text x="1138" y="1234" font-size="12.5" fill="#64748b" font-weight="600" text-anchor="start" opacity="1.0">巡检</text>
+<text x="1204" y="1234" font-size="13.5" fill="#0f172a" font-weight="500" text-anchor="start" opacity="1.0">48 次/天；最近 100 次 100% 成功</text>
+<text x="1138" y="1264" font-size="12.5" fill="#64748b" font-weight="600" text-anchor="start" opacity="1.0">落点</text>
+<text x="1204" y="1264" font-size="13.5" fill="#0f172a" font-weight="500" text-anchor="start" opacity="1.0">≈ 24 个/天（仅记录变化点）</text>
+<text x="1138" y="1294" font-size="12.5" fill="#64748b" font-weight="600" text-anchor="start" opacity="1.0">最新</text>
+<text x="1204" y="1294" font-size="13.5" fill="#0f172a" font-weight="500" text-anchor="start" opacity="1.0">20:07:38 · 998 项变动 · 8,429 条报价</text>
+<text x="1138" y="1324" font-size="12.5" fill="#64748b" font-weight="600" text-anchor="start" opacity="1.0">7天窗口</text>
+<text x="1204" y="1324" font-size="13.5" fill="#0f172a" font-weight="500" text-anchor="start" opacity="1.0">11-29 ~ 12-05（Web / 小工具）</text>
+<rect x="1110" y="1510" width="470" height="640" rx="16" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+<rect x="1110" y="1510" width="6" height="640" rx="3" fill="#1d6b42"/>
+<text x="1136" y="1544" font-size="16.5" fill="#1d6b42" font-weight="700" text-anchor="start" opacity="1.0">已修复 · 2026-12-05</text>
+<text x="1138" y="1580" font-size="14" fill="#0f172a" font-weight="700" text-anchor="start" opacity="1.0">① main / dev 双写</text>
+<text x="1138" y="1603" font-size="12.5" fill="#475569" font-weight="400" text-anchor="start" opacity="1.0">dev 只复制 main 的价格层，不再重新抓价，</text>
+<text x="1138" y="1621" font-size="12.5" fill="#475569" font-weight="400" text-anchor="start" opacity="1.0">两边节点时间戳完全一致。</text>
+<text x="1138" y="1650" font-size="14" fill="#0f172a" font-weight="700" text-anchor="start" opacity="1.0">② 索引元数据漂移</text>
+<text x="1138" y="1673" font-size="12.5" fill="#475569" font-weight="400" text-anchor="start" opacity="1.0">每次更新按日文件 reindex，points / lastAt</text>
+<text x="1138" y="1691" font-size="12.5" fill="#475569" font-weight="400" text-anchor="start" opacity="1.0">自愈；11-27、11-30 会随下一轮修复。</text>
+<text x="1138" y="1720" font-size="14" fill="#0f172a" font-weight="700" text-anchor="start" opacity="1.0">③ 行情/脚本更新弹更新提示</text>
+<text x="1138" y="1743" font-size="12.5" fill="#475569" font-weight="400" text-anchor="start" opacity="1.0">BUILD_DATE 只跟应用壳文件走，价格与</text>
+<text x="1138" y="1761" font-size="12.5" fill="#475569" font-weight="400" text-anchor="start" opacity="1.0">scripts/ 提交不再改变版本。</text>
+<text x="1138" y="1790" font-size="14" fill="#0f172a" font-weight="700" text-anchor="start" opacity="1.0">④ 维护窗口无标记（建议）</text>
+<text x="1138" y="1813" font-size="12.5" fill="#475569" font-weight="400" text-anchor="start" opacity="1.0">仍建议在节点/走势上标注 maintenance。</text>
+<line x1="1138" y1="1845" x2="1552" y2="1845" stroke="#e2e8f0" stroke-width="1.2"/>
+<text x="1138" y="1875" font-size="14" fill="#0f172a" font-weight="700" text-anchor="start" opacity="1.0">生效方式</text>
+<text x="1138" y="1902" font-size="12.8" fill="#475569" font-weight="400" text-anchor="start" opacity="1.0">• 合并到 main 后首轮巡检：reindex 修复索引</text>
+<text x="1138" y="1923" font-size="12.8" fill="#475569" font-weight="400" text-anchor="start" opacity="1.0">• dev 自动复制 main 的同一套节点</text>
+<text x="1138" y="1944" font-size="12.8" fill="#475569" font-weight="400" text-anchor="start" opacity="1.0">• 监控区分「无变化」与「失败」；失败仍看</text>
+<text x="1138" y="1965" font-size="12.8" fill="#475569" font-weight="400" text-anchor="start" opacity="1.0">  exit code / 最新 priceUpdatedAt 是否停滞</text>
+<text x="60" y="2180" font-size="12" fill="#64748b" font-weight="400" text-anchor="start" opacity="1.0">数据核对时间 2026-12-05 20:20（Asia/Shanghai） · 来源：data/price-history、GitHub Actions、cloudflare/price-cron</text>
+</svg>

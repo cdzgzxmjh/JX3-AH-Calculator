@@ -11,38 +11,40 @@ node scripts/build-price-trends.mjs
 
 # 应用壳版本 = 除 data.js 外的静态资源哈希。
 # 只更新价格时 data.js 变了但壳版本不变，SW 不升级，也就不会弹 PWA 更新提示。
-SHELL_VERSION="${SHELL_VERSION_OVERRIDE:-$(python3 - <<'PY'
+# 注意：scripts/、data/、assets/data.js 都不在清单里，脚本与行情更新不会改版本。
+SHELL_FILES=(
+  sw.js
+  index.html
+  assets/styles.css
+  assets/pwa.css
+  assets/install.css
+  assets/core.js
+  assets/breakthrough.js
+  assets/breakthrough-model.js
+  assets/breakthrough-data.js
+  assets/stones.js
+  assets/charts.js
+  assets/access-data.js
+  assets/profit.js
+  assets/landability.js
+  assets/trends.js
+  assets/deep.js
+  assets/app.js
+  assets/pwa.js
+  assets/install.js
+  site/sw.js
+  site/manifest.webmanifest
+  brand/icon-180.png
+  brand/icon-192.png
+  brand/icon-512.png
+)
+SHELL_VERSION="${SHELL_VERSION_OVERRIDE:-$(python3 - "${SHELL_FILES[@]}" <<'PY'
 import hashlib
 import pathlib
+import sys
 
-files = [
-    'sw.js',
-    'index.html',
-    'assets/styles.css',
-    'assets/pwa.css',
-    'assets/install.css',
-    'assets/core.js',
-    'assets/breakthrough.js',
-    'assets/breakthrough-model.js',
-    'assets/breakthrough-data.js',
-    'assets/stones.js',
-    'assets/charts.js',
-    'assets/access-data.js',
-    'assets/profit.js',
-    'assets/landability.js',
-    'assets/trends.js',
-    'assets/deep.js',
-    'assets/app.js',
-    'assets/pwa.js',
-    'assets/install.js',
-    'site/sw.js',
-    'site/manifest.webmanifest',
-    'brand/icon-180.png',
-    'brand/icon-192.png',
-    'brand/icon-512.png'
-]
 h = hashlib.sha256()
-for name in files:
+for name in sys.argv[1:]:
     h.update(name.encode())
     h.update(b'\0')
     h.update(pathlib.Path(name).read_bytes())
@@ -53,7 +55,11 @@ PY
 GIT_COMMIT="$(git rev-parse --short HEAD 2>/dev/null || echo dev)"
 CDN_REF="${CDN_REF:-dev}"
 CDN_VERSION="$(git rev-parse HEAD 2>/dev/null || echo dev)"
-BUILD_DATE="${BUILD_DATE_OVERRIDE:-$(git log -1 --format=%cI 2>/dev/null || date -u +%Y-%m-%dT%H:%M:%SZ)}"
+# 构建时间只跟“应用壳”的最近一次提交走：
+# 物价数据、scripts/、data JSON 的提交不改变 BUILD_DATE，dev 预览就不会因为
+# updates.json 的 date 变了而把行情更新误判成新构建、每小时弹更新提示。
+SHELL_DATE="$(git log -1 --format=%cI -- "${SHELL_FILES[@]}" 2>/dev/null || true)"
+BUILD_DATE="${BUILD_DATE_OVERRIDE:-${SHELL_DATE:-$(git log -1 --format=%cI 2>/dev/null || date -u +%Y-%m-%dT%H:%M:%SZ)}}"
 
 rm -rf _site
 mkdir -p _site/icons _site/downloads

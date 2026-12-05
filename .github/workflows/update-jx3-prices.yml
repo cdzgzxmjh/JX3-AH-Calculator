@@ -39,9 +39,15 @@ jobs:
         run: |
           node scripts/test-price-history.mjs
           node scripts/test-price-trends.mjs
+          node scripts/test-price-sync.mjs
 
       - name: Update prices and sync miniapp core catalog
-        run: ./scripts/update-prices.sh --web-only
+        run: |
+          ./scripts/update-prices.sh --web-only
+          # 索引按日文件重建：即使本次价格没变化，也能修复历史合并留下的
+          # points / lastAt 元数据漂移（2026-12-01 曾出现 11-27/30 不一致）。
+          node scripts/price-history.mjs reindex
+          node scripts/check-price-data.mjs
 
       - name: Test miniapp core catalog
         run: node scripts/test-miniapp-catalog.cjs
@@ -113,20 +119,34 @@ jobs:
           path: "剑网三物价助手-minitool.zip"
 
       # 价格机器人也要把行情同步到 dev 预览。
-      # dev 的目录（物品/配方）比 main 新，不能直接复制 main 的 data.js，
-      # 所以切到 dev 分支后重跑一次更新脚本：以 dev 自己的 data.js 为底，
-      # 只把价格写进去。只提交数据文件，不碰任何网页代码。
+      # 旧实现会在 dev 重新抓一次 JX3BOX，导致同一份行情在 main / dev 各记一套
+      # 节点（相差约 1 分钟），每次合并 100+ 个数据文件冲突。
+      # 现在只把 main 的价格层合并进 dev 的目录（保留 dev 更新的配方），
+      # 历史与走势直接复制 main，保证两边是同一套物价数据。
       - name: Sync prices to dev
         run: |
           # 前面的云同步可能改了工作区，切分支前先清掉未提交改动（main 的提交已完成）
           git reset --hard HEAD
-          git fetch origin dev
+          git fetch origin dev main
           git checkout -B dev origin/dev
-          ./scripts/update-prices.sh --web-only
+          node scripts/sync-prices-to-dev.mjs --from origin/main
           git add assets/data.js miniapp/src/shared/catalog.json miniapp/src/market/data/market-catalog.json minitool/assets/data.js minitool/assets/price-history.js scripts/jx3-item-map.json data/price-history data/price-trends
           if git diff --cached --quiet; then
             echo "No dev price changes"
-          else
-            git commit -m "chore: update JX3BOX prices"
-            git push origin dev
+            exit 0
           fi
+          git commit -m "chore: sync prices to dev"
+          for i in 1 2 3; do
+            if git push origin dev; then
+              echo "dev 已同步（第 $i 次尝试）"
+              exit 0
+            fi
+            echo "push 被拒，$i/3：拉取最新 dev 后重试"
+            git fetch origin dev
+            if ! git rebase origin/dev; then
+              git rebase --abort || true
+              exit 1
+            fi
+          done
+          echo "dev 同步失败：push 重试 3 次仍被拒"
+          exit 1

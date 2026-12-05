@@ -220,7 +220,31 @@ try {
   assert.equal(day.samples.filter((sample) => sample.at === '2026-11-21T10:00:00+08:00').length, 1);
   assert.equal(pricesAt('2026-11-21T10:00:00+08:00').state.prices.s_a.i1, 100);
 
-  console.log('PASS: price history base, delta, null removal, no-op, as-of, cross-day, compact, reindex, seed, same-second replay.');
+  // 10. 索引被外部改坏（合并冲突/手工编辑）后，下一次写入应自愈。
+  const indexFile = path.join(root, 'data/price-history/index.json');
+  const broken = JSON.parse(fs.readFileSync(indexFile, 'utf8'));
+  const brokenDay = broken.days.find((item) => item.date === '2026-11-20');
+  brokenDay.points = 99;
+  brokenDay.lastAt = '2000-01-01T00:00:00+08:00';
+  fs.writeFileSync(indexFile, JSON.stringify(broken, null, 2) + '\n');
+  const healData = makeData();
+  healData.serverPrices = { s_a: { i1: 77 } };
+  recordPriceSnapshot({
+    root,
+    data: healData,
+    at: '2026-11-20T14:00:00+08:00',
+    requestedServerIds: ['s_a', 's_b'],
+    serverCoverage: healData.meta.serverCoverage,
+    source: 'test',
+  });
+  const healed = JSON.parse(fs.readFileSync(indexFile, 'utf8'));
+  const healedDay = healed.days.find((item) => item.date === '2026-11-20');
+  const healedFile = loadPriceHistoryDay(root, '2026-11-20');
+  assert.equal(healedDay.points, 1 + healedFile.samples.length, '索引 points 应按日文件自愈');
+  assert.equal(healedDay.lastAt, healedFile.samples[healedFile.samples.length - 1].at, '索引 lastAt 应按日文件自愈');
+  assert.equal(healed.days.find((item) => item.date === '2026-11-21').points, 1 + loadPriceHistoryDay(root, '2026-11-21').samples.length);
+
+  console.log('PASS: price history base, delta, null removal, no-op, as-of, cross-day, compact, reindex, seed, same-second replay, stale-index self-heal.');
 } finally {
   fs.rmSync(root, { recursive: true, force: true });
 }

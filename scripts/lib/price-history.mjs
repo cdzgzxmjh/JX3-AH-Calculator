@@ -326,15 +326,13 @@ export function listPriceHistoryDays(root) {
 }
 
 export function updatePriceHistoryIndex(root, day, data = null) {
-  const file = priceHistoryDayPath(root, day.date);
   const index = readPriceHistoryIndex(root) || emptyIndex();
   const servers = data && Array.isArray(data.servers) && data.servers.length
     ? data.servers.map((server) => ({ id: server.id, name: server.name, region: server.region || '' }))
     : index.servers;
-  const entry = indexEntry(day, file);
-  const days = listPriceHistoryDays(root).filter((item) => item.date !== day.date);
-  days.push(entry);
-  days.sort((a, b) => String(a.date).localeCompare(String(b.date)));
+  // 每次都按日文件重算所有索引项：索引可能被合并/手工改坏，
+  // 沿用旧索引会让 points / lastAt 永远停在错误值（2026-12 曾出现 11-27/30 不一致）。
+  const days = scanDayEntries(root);
   const next = {
     schemaVersion: PRICE_HISTORY_SCHEMA,
     timezone: PRICE_HISTORY_TIMEZONE,
