@@ -258,11 +258,11 @@
         const cleanFixed = {};
         Object.keys(state.fixedPrices).forEach(function (id) {
           const f = state.fixedPrices[id];
-          const v = Number(f && f.v);
-          if (!(v > 0)) return;
+          const v = U.round(f && typeof f === 'object' ? f.v : f, 2);
+          if (!Number.isFinite(v) || !(v > 0)) return;
           if (!CANON[id] && !(state.items || []).some(function (i) { return i.id === id; })) return;
           cleanFixed[id] = {
-            v: U.round(v, 2),
+            v: v,
             source: String((f && f.source) || '手动'),
             default: !!(f && f.default),
             updatedAt: Number(f && f.updatedAt) || Date.now()
@@ -344,8 +344,8 @@
     /* ---- 固定价：与行情分离，行情更新不覆盖 -------------------------- */
     fixedPrice: function (itemId) {
       const f = this.state && this.state.fixedPrices ? this.state.fixedPrices[itemId] : null;
-      const v = Number(f && f.v);
-      if (!(v > 0)) return null;
+      const v = Number(f && typeof f === 'object' ? f.v : f);
+      if (!Number.isFinite(v) || !(v > 0)) return null;
       return {
         v: v, source: String(f.source || '固定'), default: !!f.default,
         updatedAt: Number(f.updatedAt) || 0
@@ -365,11 +365,11 @@
 
     setFixedPrice: function (itemId, value, source) {
       const item = itemOf(itemId);
-      const n = Number(value);
+      const n = U.round(value, 2);
       if (!item || !Number.isFinite(n) || !(n > 0)) return false;
       if (!this.state.fixedPrices) this.state.fixedPrices = {};
       this.state.fixedPrices[itemId] = {
-        v: U.round(n, 2),
+        v: n,
         source: source || '手动',
         default: false,
         updatedAt: Date.now()
@@ -388,10 +388,10 @@
     toggleFixedPrice: function (itemId, enabled) {
       if (!enabled) return this.removeFixedPrice(itemId);
       if (this.fixedPrice(itemId)) return true;
-      const item = itemOf(itemId);
-      const shop = shopPriceOf(itemId);
+      if (!itemOf(itemId)) return false;
       const calc = this.price(this.state.serverId, itemId);
-      const v = (shop && shop.value) || (calc && calc.v) || (item && item.base) || 0;
+      const shop = calc.user ? null : shopPriceOf(itemId);
+      const v = shop ? shop.value : calc.v;
       return this.setFixedPrice(itemId, v, shop ? (shop.source || '商店') : '手动');
     },
 
@@ -657,7 +657,15 @@
     return { value: p, source: a.s || '主城商店', access: a };
   }
 
+  function outputQuantity(o) {
+    const min = Number(o.qtyMin), max = Number(o.qtyMax);
+    const qty = min > 0 && max > min ? (min + max) / 2 : U.num(o.qty);
+    const chance = o.chance == null ? 1 : Math.max(0, Math.min(1, U.num(o.chance)));
+    return { qty: qty, chance: chance, expectedQty: qty * chance };
+  }
+
   const Calc = {
+    outputQuantity: outputQuantity,
     accessOf: accessOf,
     shopPrice: shopPriceOf,
     unitCost: function (itemId, opts, stack) {
@@ -697,7 +705,7 @@
       producers.forEach(function (r) {
         const c = Calc.recipe(r, opts, nextStack);
         if (c.missingMaterials) return;
-        const outQty = r.outputs.reduce(function (sum, o) { return sum + (o.item === itemId ? o.qty : 0); }, 0);
+        const outQty = r.outputs.reduce(function (sum, o) { return sum + (o.item === itemId ? outputQuantity(o).expectedQty : 0); }, 0);
         if (!(outQty > 0)) return;
         const unit = c.totalCost / outQty;
         if (!best || unit < best.value) {
@@ -745,20 +753,16 @@
       (recipe.outputs || []).forEach(function (o) {
         const item = itemOf(o.item);
         const p = Store.priceForCalc(serverId, o.item);
-        const chance = o.chance == null ? 1 : Math.max(0, Math.min(1, Number(o.chance)));
-        // 产物数量可能是区间（qtyMin~qtyMax），期望产量取中点；
-        // 目录里的 qty 在部分生成脚本中是 qtyMin，不能再直接当期望值。
-        const qtyMin = Number(o.qtyMin), qtyMax = Number(o.qtyMax);
-        const baseQty = qtyMin > 0 && qtyMax > qtyMin ? (qtyMin + qtyMax) / 2 : U.num(o.qty);
-        const expectedQty = baseQty * chance;
-        const sub = p.v * expectedQty;
+        const output = outputQuantity(o);
+        const sub = p.v * output.expectedQty;
+        const missing = p.missing && output.expectedQty > 0;
         outputValueGross += sub;
-        if (p.missing) missingOutputs++;
+        if (missing) missingOutputs++;
         outputs.push({
-          itemId: o.item, name: item ? item.name : o.item, qty: baseQty,
-          chance: chance, expectedQty: U.round(expectedQty, 4),
+          itemId: o.item, name: item ? item.name : o.item, qty: output.qty,
+          chance: output.chance, expectedQty: output.expectedQty,
           qtyMin: o.qtyMin, qtyMax: o.qtyMax,
-          unit: p.v, sub: sub, missing: p.missing, seed: p.seed,
+          unit: p.v, sub: sub, missing: missing, seed: p.seed,
           fixed: !!p.fixed, fixedSource: p.fixedSource || null
         });
       });

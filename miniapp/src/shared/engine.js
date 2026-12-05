@@ -175,6 +175,13 @@ export function priceOf(state, itemId, serverId) {
   return { v: v, t: SEED_TS, user: false, seed: true, quote: q != null, missing: !(v > 0) };
 }
 
+function outputQuantity(o) {
+  const min = Number(o.qtyMin), max = Number(o.qtyMax);
+  const qty = min > 0 && max > min ? (min + max) / 2 : num(o.qty);
+  const chance = o.chance == null ? 1 : Math.max(0, Math.min(1, num(o.chance)));
+  return { qty: qty, chance: chance, expectedQty: qty * chance };
+}
+
 export function unitCost(state, itemId, opts, stack) {
   const serverId = opts.serverId || state.serverId;
   const market = priceOf(state, itemId, serverId);
@@ -191,7 +198,7 @@ export function unitCost(state, itemId, opts, stack) {
   producers.forEach(function (r) {
     const c = calcRecipe(state, r, opts, nextStack);
     if (c.missingMaterials) return;
-    const outQty = r.outputs.reduce(function (sum, o) { return sum + (o.item === itemId ? o.qty : 0); }, 0);
+    const outQty = r.outputs.reduce(function (sum, o) { return sum + (o.item === itemId ? outputQuantity(o).expectedQty : 0); }, 0);
     if (!(outQty > 0)) return;
     const unit = c.totalCost / outQty;
     if (!best || unit < best.value) {
@@ -229,16 +236,12 @@ export function calcRecipe(state, recipe, opts, stack) {
   (recipe.outputs || []).forEach(function (o) {
     const item = findItem(state, o.item);
     const p = priceOf(state, o.item, serverId);
-    const chance = o.chance == null ? 1 : Math.max(0, Math.min(1, Number(o.chance)));
-    // 产物数量可能是区间（qtyMin~qtyMax），期望产量取中点；
-    // 目录里的 qty 在部分生成脚本中是 qtyMin，不能再直接当期望值。
-    const qtyMin = Number(o.qtyMin), qtyMax = Number(o.qtyMax);
-    const baseQty = qtyMin > 0 && qtyMax > qtyMin ? (qtyMin + qtyMax) / 2 : num(o.qty);
-    const expectedQty = baseQty * chance;
-    const sub = p.v * expectedQty;
+    const output = outputQuantity(o);
+    const sub = p.v * output.expectedQty;
+    const missing = p.missing && output.expectedQty > 0;
     outputValueGross += sub;
-    if (p.missing) missingOutputs++;
-    outputs.push({ itemId: o.item, name: item ? item.name : o.item, qty: baseQty, chance: chance, expectedQty: expectedQty, qtyMin: o.qtyMin, qtyMax: o.qtyMax, unit: p.v, sub: sub, missing: p.missing, seed: p.seed });
+    if (missing) missingOutputs++;
+    outputs.push({ itemId: o.item, name: item ? item.name : o.item, ...output, qtyMin: o.qtyMin, qtyMax: o.qtyMax, unit: p.v, sub: sub, missing: missing, seed: p.seed });
   });
   const energy = num(recipe.energy);
   const rawTaxRate = Number(state.settings && state.settings.taxRate);

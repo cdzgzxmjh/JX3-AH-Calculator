@@ -8,11 +8,14 @@ function createBreakthrough(BT, catalog, getState) {
   const SKILL_IDS = ['shennong', 'caijin', 'paoding', 'duanzao', 'fengren', 'zhiyao', 'pengren', 'zijiang'];
   const MODES = [{ key: 'low', label: '低收益比档' }, { key: 'mid', label: '中收益比档' }, { key: 'high', label: '高收益比档' }];
   const items = BT.items || [], recipes = BT.recipes || [];
-  const byName = {}, byId = {}, indexByName = {}, producers = {};
-  const catalogByName = {};
-  (catalog.items || []).forEach(function (i) { if (i && i.name) catalogByName[i.name] = i; });
-  (catalog.items || []).forEach(function (i) { byName[i.name] = i; byId[i.id] = i; });
-  items.forEach(function (i, idx) { indexByName[i.n] = idx; });
+  const byId = {}, byName = {}, byKey = {}, indexByKey = {}, producers = {};
+  (catalog.items || []).forEach(function (i) {
+    byId[i.id] = i;
+    (byName[i.name] = byName[i.name] || []).push(i);
+    const key = catalogKeyOf(i);
+    if (key) byKey[key] = i;
+  });
+  items.forEach(function (i, idx) { indexByKey[i.k] = idx; });
   recipes.forEach(function (r) { (r.o || []).forEach(function (o) { (producers[o[0]] = producers[o[0]] || []).push(r); }); });
   const num = function (v) { return Number(v) || 0; };
   // 精力→经验换算（用户实测）：采集 40 精力 = 128 经验；制造 1 精力 = 2 经验。
@@ -39,7 +42,7 @@ function createBreakthrough(BT, catalog, getState) {
   const synthGatherNode = function (name, energy, level, skillId) {
     const e = num(energy) || 40;
     // 产物按同名物品接上，才能算出产值与收益（否则这些等级收益为 null）
-    const item = catalogByName[name] || byName[name];
+    const item = (byName[name] || [])[0];
     return {
       id: 'gather:' + skillId + ':' + name, n: name, name: name, kind: 'gather', skillId: skillId,
       level: num(level) || 1, energy: e, materials: [],
@@ -58,7 +61,7 @@ function createBreakthrough(BT, catalog, getState) {
   function priceValue(raw) {
     if (raw == null) return 0;
     const v = Number(typeof raw === 'object' ? raw.v : raw);
-    return v > 0 ? v : 0;
+    return Number.isFinite(v) && v > 0 ? v : 0;
   }
   function userPriceOfItem(itemId, serverId) {
     const state = getState && getState();
@@ -81,14 +84,15 @@ function createBreakthrough(BT, catalog, getState) {
   }
   function priceOfIndex(idx, serverId) {
     serverId = serverId || getState().serverId;
-    const canon = byName[itemOf(idx).n];
+    const item = itemOf(idx);
+    const namesakes = byName[item.n] || [];
+    const legacy = namesakes.length === 1 && !catalogKeyOf(namesakes[0]) && QUOTE_KEYS[item.n] === item.k;
+    const canon = byKey[item.k] || (legacy ? namesakes[0] : null);
     const user = canon && userPriceOfItem(canon.id, serverId);
     if (user) return user;
     const primary = catalog.serverPrices && catalog.serverPrices[serverId];
     const v = canon && primary && primary[canon.id];
-    // 同名道具可能属于不同物品表；name→key 映射或目录 id 后缀命中突破 k 才算同一物品。
-    const k = itemOf(idx).k;
-    if (v > 0 && k && (QUOTE_KEYS[itemOf(idx).n] === k || catalogKeyOf(canon) === k)) return { v: v, src: 'catalog-jx3box', at: catalog.meta.priceUpdatedAt };
+    if (v > 0) return { v: v, src: 'catalog-jx3box', at: catalog.meta.priceUpdatedAt };
     const snap = (BT.prices[serverId] || [])[idx];
     if (snap > 0) return { v: snap, src: 'breakthrough-jx3box', at: META.priceUpdatedAt };
     return { v: null, src: 'missing', at: null };
@@ -98,7 +102,7 @@ function createBreakthrough(BT, catalog, getState) {
     const user = userPriceOfItem(id, serverId);
     if (user) return user;
     const it = byId[id];
-    const idx = it && indexByName[it.name];
+    const idx = it && indexByKey[catalogKeyOf(it) || QUOTE_KEYS[it.name]];
     if (idx != null) {
       const hit = priceOfIndex(idx, serverId);
       if (hit.v > 0) return hit;
@@ -202,7 +206,11 @@ function createBreakthrough(BT, catalog, getState) {
     const state = getState(), taxRate = Math.max(0, Math.min(1, num(state.settings && state.settings.taxRate)));
     return (recipe.outputs || []).map(function (o) {
       const p = gatherPrice(o.item, serverId || state.serverId), chance = chanceOf(o.chance);
-      return { name: byId[o.item] ? byId[o.item].name : o.item, qty: o.qty, chance: chance, unit: p.v, src: p.src, missing: p.v == null && o.qty * chance > 0, sub: p.v == null && o.qty * chance > 0 ? null : (p.v || 0) * o.qty * chance * (1 - taxRate) };
+      const min = num(o.qtyMin), max = num(o.qtyMax);
+      const qty = min > 0 && max > min ? (min + max) / 2 : num(o.qty);
+      const expectedQty = qty * chance;
+      const missing = p.v == null && expectedQty > 0;
+      return { name: byId[o.item] ? byId[o.item].name : o.item, qty: qty, chance: chance, unit: p.v, src: p.src, missing: missing, sub: missing ? null : (p.v || 0) * expectedQty * (1 - taxRate) };
     });
   }
   function aggregate(rows, gates) {
@@ -248,7 +256,7 @@ function createBreakthrough(BT, catalog, getState) {
     const table = costTable(serverId, basis, 'mid');
     const pool = gather ? (catalog.recipes || []).filter(function (r) { return r.kind === 'gather' && r.skillId === skillId; }) : recipes.filter(function (r) { return r.s === skillId; }).sort(function (a, b) { return a.l - b.l || String(a.n).localeCompare(String(b.n), 'zh-CN'); });
     const gatherEcon = function (r) {
-      const outs = gatherOutputs(r, serverId), missing = outs.some(function (o) { return o.missing; });
+      const outs = gatherOutputs(r, serverId), missing = !outs.length || outs.some(function (o) { return o.missing; });
       const value = missing ? null : outs.reduce(function (s, o) { return s + o.sub; }, 0);
       const gEnergy = num(r.energy);
       const e = { exp: gEnergy > 0 ? gEnergy * GATHER_EXP_PER_ENERGY : 0, energy: gEnergy, matCost: 0, netValue: value, profit: value, missing: missing };
@@ -272,11 +280,6 @@ function createBreakthrough(BT, catalog, getState) {
       // 庖丁的秒刷点由 GATHER_PLANS 单独指定，不走这个门禁。
       const levelOk = function (c) { return gather ? gatherLevelOf(c.r) <= xp.from : c.r.l <= xp.from; };
       const usable = candidates.filter(function (c) { return levelOk(c) && c.e.exp > 0 && c.e.energy > 0; });
-      let available = usable.filter(function (c) { return strategy !== 'gold' || !c.e.missing; });
-      // 采集：金币路线优先用有报价的采集动作；整级都没报价时仍给出精力路线（收益留空），
-      // 否则采金/庖丁这类缺报价的采集技艺会整条路线都算不出来。
-      // 制造保持原口径：没有报价就视为无法核算，避免把缺价当成 0 收益。
-      if (!available.length && gather) available = usable;
       // 指定采集路线：例如庖丁 1–30 用西湖草龟/成都雌鹿的秒刷点，30 级后改黑山羊。
       const plan = gather && GATHER_PLANS[skillId]
         ? GATHER_PLANS[skillId].find(function (p) { return xp.from >= p.from && xp.from < p.to; })
@@ -288,8 +291,17 @@ function createBreakthrough(BT, catalog, getState) {
         const node = synthGatherNode(pt.name, pt.energy, pt.level || 1, skillId);
         return { r: node, e: gatherEcon(node) };
       }).filter(function (c) { return c.e.exp > 0 && c.e.energy > 0; }) : null;
-      // 金币最优：不再分低/中/高收益比档，直接在所有可用配方里比较总净花费
-      (planPool || available).forEach(function (c) {
+      const eligible = planPool || usable;
+      const priced = strategy === 'gold' ? eligible.filter(function (c) { return !c.e.missing; }) : eligible;
+      // 采集缺价时仍提供刷点和次数，收益留空。
+      const available = gather && !priced.length ? eligible : priced;
+      const expPerAction = function (e) { return gather ? e.energy * gatherExpPerEnergyAt(xp.from) : e.exp; };
+      const actions = function (e) { return Math.ceil(xp.need / expPerAction(e)); };
+      function score(e) {
+        if (strategy !== 'gold' || e.missing) return actions(e) * e.energy;
+        return -actions(e) * e.profit;
+      }
+      available.forEach(function (c) {
         // 精力最优保留「最高可用采集点」的实测刷点顺序；金币最优必须比较价格，
         // 否则固定价再高也不会改变采集路线，和页面文案“按净花费最低”矛盾。
         if (gather && strategy !== 'gold') {
@@ -297,21 +309,20 @@ function createBreakthrough(BT, catalog, getState) {
           if (!pick || levelOfNode(c.r) > levelOfNode(pick.r)) pick = c;
           return;
         }
-        function score(e) { const count = Math.ceil(xp.need / e.exp); if (strategy === 'energy') return count * e.energy; return -count * e.profit; }
         const tied = pick && Math.abs(score(c.e) - score(pick.e)) <= 1e-9;
         // 精力最优：次数相同时，优先用当前等级刚解锁的更高阶采集点（例如神农 25 级起采紫苏、30 级起采鱼腥草/黄花菜）
         const levelOf = function (rr) { return gather ? gatherLevelOf(rr) : num(rr.l); };
-        const sameCount = pick && Math.ceil(xp.need / c.e.exp) === Math.ceil(xp.need / pick.e.exp);
+        const sameCount = pick && actions(c.e) === actions(pick.e);
         const higherNode = pick && sameCount && c.e.energy === pick.e.energy && levelOf(c.r) > levelOf(pick.r);
         const tieBetter = pick && (strategy === 'gold'
-          ? c.e.energy / c.e.exp < pick.e.energy / pick.e.exp
-          : (Math.ceil(xp.need / c.e.exp) < Math.ceil(xp.need / pick.e.exp) || higherNode));
+          ? actions(c.e) * c.e.energy < actions(pick.e) * pick.e.energy
+          : (actions(c.e) < actions(pick.e) || higherNode));
         if (!pick || score(c.e) < score(pick.e) - 1e-9 || (tied && tieBetter)) pick = c;
       });
       const r = pick && pick.r, e = pick && pick.e;
       // 采集：30 级前按 40 精力=128 经验，30 级后统一 1 精力=2 经验。
-      const actionExp = e ? (gather ? e.energy * gatherExpPerEnergyAt(xp.from) : e.exp) : null;
-      const count = e ? Math.ceil(xp.need / actionExp) : null;
+      const actionExp = e ? expPerAction(e) : null;
+      const count = e ? actions(e) : null;
       return { kind: 'level', from: xp.from, to: xp.to, need: xp.need, name: r ? (r.n || r.name) : '无符合等级的可用路线', level: r ? (gather ? r.level : r.l) : null, recipe: r, econ: e, band: null, exp: actionExp, energy: e ? e.energy : null, count: count, matCost: e && e.matCost != null ? e.matCost * count : null, outValue: e && e.netValue != null ? e.netValue * count : null, profit: e && e.profit != null ? e.profit * count : null, totalEnergy: e ? e.energy * count : null };
     });
     const gates = (BT.gates[skillId] || []).filter(function (g) { return GATE_LEVELS.indexOf(g.l) !== -1; }).map(function (g) { return gateInfo(g, serverId, basis, table); });

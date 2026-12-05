@@ -2330,7 +2330,7 @@
         }).join('') : '<p class="tiny dim">无（采集）</p>') + '</div>' +
         '<div class="bt-col"><h4>产出</h4>' +
         econ.outs.map(function (o) {
-          return btLine(B.itemOf(o.idx).n + ' ×' + U.fmt(o.qty, 2) + '（当前档折算量）',
+          return btLine(B.itemOf(o.idx).n + ' ×' + U.fmt(o.qty, 2) + '（期望产量）',
             o.missing ? '缺价' : '单价 ' + U.fmt(o.unit, 2) + ' 金', U.fmt(o.sub, 0) + ' 金', o.missing ? 'warn' : '');
         }).join('') + '</div></div>';
     }
@@ -3450,7 +3450,7 @@
     const current = (latest && latest.ev) || (lastOk && lastOk.ev) || null;
     const status = profitStatus(current);
     let html = '<div class="grid section-gap">';
-    html += '<section class="card col-12 profit-hero-card"><div class="card-head"><div><h2 class="card-title">制作收益 · ' + U.esc(item.name) + '</h2><p class="card-sub">固定价优先、购买优先、缺货自造；自造精力计入总精力；不使用基准价补齐</p></div><div class="card-tools">' + profitSeasonBadge() + (auditRecipeForItem ? gradeBadge(auditRecipeForItem.g, { title: '严格购买口径；自产另计' }) : '') + profitStatusHtml(current) + '</div></div><div class="card-body">';
+    html += '<section class="card col-12 profit-hero-card"><div class="card-head"><div><h2 class="card-title">制作收益 · ' + U.esc(item.name) + '</h2><p class="card-sub">固定价优先、购买优先、缺货自造；产值包含有报价的副产物</p></div><div class="card-tools">' + profitSeasonBadge() + (auditRecipeForItem ? gradeBadge(auditRecipeForItem.g, { title: '严格购买口径；自产另计' }) : '') + profitStatusHtml(current) + '</div></div><div class="card-body">';
     html += '<div class="profit-summary">' +
       '<div class="profit-main"><span class="big ' + (current && current.ok && current.perEnergy >= 0 ? 'pos' : 'neg') + '">' + (current && current.ok ? U.fmt(current.perEnergy, 2) : '—') + '</span><span class="unit">金 / 精力</span><span class="profit-status ' + status.cls + '">' + status.label + '</span></div>' +
       '<div class="profit-stats">' +
@@ -3469,9 +3469,9 @@
     html += '</section>';
     // chain
     if (current && current.ok) {
-      html += '<section class="card col-12"><div class="card-head"><div><h2 class="card-title">材料链与获取路径</h2><p class="card-sub">购买优先；中间品缺价才自造，自造精力计入总精力</p></div></div><div class="profit-table-wrap"><table class="data compact profit-table"><thead><tr><th>层级</th><th>物品</th><th class="num">数量</th><th class="num">本服报价</th><th>采用路径</th><th class="num">额外精力</th></tr></thead><tbody>' + current.chain.map(function (row) {
+      html += '<section class="card col-12"><div class="card-head"><div><h2 class="card-title">材料链与获取路径</h2><p class="card-sub">购买优先；中间品缺价才自造，自造精力计入总精力</p></div></div><div class="profit-table-wrap"><table class="data compact profit-table"><thead><tr><th>层级</th><th>物品</th><th class="num">用量 / 期望产量</th><th class="num">采用单价</th><th>采用路径</th><th class="num">额外精力</th></tr></thead><tbody>' + current.chain.map(function (row) {
         const it = P.item(row.itemId);
-        return '<tr><td>' + (row.root ? '成品' : row.path === '含自造' ? '中间品' : '材料') + '</td><td>' + U.esc(it ? it.name : row.itemId) + '</td><td class="num">' + U.fmt(row.qty, 0) + '</td><td class="num">' + (row.quote == null ? '—' : U.fmt(row.quote, 2)) + '</td><td>' + U.esc(row.path) + '</td><td class="num">' + U.fmt(row.energy || 0, 0) + '</td></tr>';
+        return '<tr><td>' + (row.root ? (row.byproduct ? '副产物' : '成品') : row.path === '含自造' ? '中间品' : '材料') + '</td><td>' + U.esc(it ? it.name : row.itemId) + '</td><td class="num">' + U.fmt(row.qty, row.root ? 4 : 0) + '</td><td class="num">' + (row.quote == null ? '—' : U.fmt(row.quote, 2)) + '</td><td>' + U.esc(row.path) + '</td><td class="num">' + U.fmt(row.energy || 0, 0) + '</td></tr>';
       }).join('') + '</tbody></table></div></section>';
     }
     // top10 point
@@ -3504,11 +3504,11 @@
       '<div><span>P25–P75</span><b>' + (cross.p25 != null ? U.fmt(cross.p25, 2) + '–' + U.fmt(cross.p75, 2) : '—') + '</b></div>' +
       '<div><span>最佳区服</span><b>' + (best ? U.esc(best.server.name) + ' ' + U.fmt(best.ev.perEnergy, 2) : '—') + '</b></div></div></div>';
     html += '<div class="trend-chart-wrap profit-chart-wrap">' + (cross.nodes.some(function (n) { return n.median != null; }) ? Charts.profitLine(cross.nodes.filter(function (n) { return n.median != null; }).map(function (n) { return { at: n.at, price: n.median }; }), { palette: Charts.palette(ui.theme), width: 1100, height: 250, color: '#61DDAA', yLabel: '金 / 精力 · 中位', ariaLabel: '跨服可做精力收益' }) : '<div class="profit-empty">当前没有可做区服</div>') + '</div>';
-    html += '<div class="profit-feasibility"><span class="ok">仅报价</span><span>成品和材料都必须有本服报价，或可自造到底层报价</span><span>税率 ' + U.fmtPct(tax, 1) + '</span><span>当前服：' + (currentServer ? U.esc(currentServer.name) : '—') + '</span></div></section>';
+    html += '<div class="profit-feasibility"><span>按固定价或本服报价核算，缺价材料尝试自造</span><span>税率 ' + U.fmtPct(tax, 1) + '</span><span>当前服：' + (currentServer ? U.esc(currentServer.name) : '—') + '</span></div></section>';
     if (curEv && curEv.ok) {
-      html += '<section class="card col-12"><div class="card-head"><div><h2 class="card-title">当前服材料链 · ' + U.esc(currentServer ? currentServer.name : '') + '</h2><p class="card-sub">购买优先；中间品缺价才自造，自造精力计入总精力</p></div></div><div class="profit-table-wrap"><table class="data compact profit-table"><thead><tr><th>层级</th><th>物品</th><th class="num">数量</th><th class="num">本服报价</th><th>采用路径</th><th class="num">额外精力</th></tr></thead><tbody>' + curEv.chain.map(function (row) {
+      html += '<section class="card col-12"><div class="card-head"><div><h2 class="card-title">当前服材料链 · ' + U.esc(currentServer ? currentServer.name : '') + '</h2><p class="card-sub">购买优先；中间品缺价才自造，自造精力计入总精力</p></div></div><div class="profit-table-wrap"><table class="data compact profit-table"><thead><tr><th>层级</th><th>物品</th><th class="num">用量 / 期望产量</th><th class="num">采用单价</th><th>采用路径</th><th class="num">额外精力</th></tr></thead><tbody>' + curEv.chain.map(function (row) {
         const it = P.item(row.itemId);
-        return '<tr><td>' + (row.root ? '成品' : row.path === '含自造' ? '中间品' : '材料') + '</td><td>' + U.esc(it ? it.name : row.itemId) + '</td><td class="num">' + U.fmt(row.qty, 0) + '</td><td class="num">' + (row.quote == null ? '—' : U.fmt(row.quote, 2)) + '</td><td>' + U.esc(row.path) + '</td><td class="num">' + U.fmt(row.energy || 0, 0) + '</td></tr>';
+        return '<tr><td>' + (row.root ? (row.byproduct ? '副产物' : '成品') : row.path === '含自造' ? '中间品' : '材料') + '</td><td>' + U.esc(it ? it.name : row.itemId) + '</td><td class="num">' + U.fmt(row.qty, row.root ? 4 : 0) + '</td><td class="num">' + (row.quote == null ? '—' : U.fmt(row.quote, 2)) + '</td><td>' + U.esc(row.path) + '</td><td class="num">' + U.fmt(row.energy || 0, 0) + '</td></tr>';
       }).join('') + '</tbody></table></div></section>';
     } else if (curEv) {
       html += '<section class="card col-12"><div class="card-body">' + notice('当前服不可核价：' + U.esc(curEv.reason || '缺报价') + '。不生成可做收益，也不使用基准价补齐。', 'info') + '</div></section>';
@@ -4132,7 +4132,7 @@
         '<li><b>物品分类：</b>一线采集物 = 采集产出 + 未被配方制造、但被配方消耗的上游原料；中间物 = 被配方制造且继续进入其他配方；成品 = 配方最终产物。</li>' +
         '<li><b>报价口径：</b>只统计本服有拍卖报价的物品；无报价物品不使用目录基准价补位，避免把「没有成交」误当成「价格持平」。当前覆盖 ' + report.overall.n + ' / ' + report.scope.catalog + ' 个配方链物品。</li>' +
         '<li><b>上涨面：</b>在「上涨 + 下跌」的物品里算上涨占比，持平不计入分母；大量持平会单独展示。</li>' +
-        '<li><b>成本传导：</b>配方成本 = Σ（材料数量 × 起价/现价）；主产物收入 = 主产物数量 × 起价/现价。传导差 = 成品涨跌幅 − 原料成本涨跌幅，正值表示成品端更强。</li>' +
+        '<li><b>成本传导：</b>配方成本 = Σ（材料数量 × 起价/现价）；主产物收入 = 主产物期望产量 × 起价/现价。传导差 = 成品涨跌幅 − 原料成本涨跌幅，正值表示成品端更强。</li>' +
         '<li><b>利润压缩：</b>成本上涨而产物下跌，或产物涨幅明显落后于成本；未计入精力、手续费、暴击产出与挂单时间。</li>' +
         '<li><b>噪声控制：</b>低价物品的百分比跳动容易失真，涨跌榜前 10 会要求起价与现价均 ≥ 1 金；完整表仍保留全部有报价样本。</li>' +
         '<li><b>交易行策略：</b>默认“周中 14–16 点、周末 10–12 点主卖；21–23 点避开；19–20 点中性”来自梦江南 10 天复盘 + 12 服回测，不是本页用 7 天快照重新拟合的结论。页面只给方向参考，不提供每件物品的目标价、净空间或收益承诺。</li>' +

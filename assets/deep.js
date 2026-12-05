@@ -143,6 +143,7 @@
 
     const items = Object.create(null);
     const list = [];
+    const outputQuantity = window.JX3Core.Calc.outputQuantity;
     const gatherSkill = Object.create(null);
     const gatherRecipe = Object.create(null);
     const produceInfo = Object.create(null);
@@ -187,7 +188,7 @@
         energy: recipe.energy,
         productId: primary.item,
         productName: productItem ? productItem.name : primary.item,
-        productQty: Number(primary.qty) > 0 ? Number(primary.qty) : 1,
+        productQty: outputQuantity(primary).expectedQty,
         materials: materials.filter(function (mat) { return mat && mat.item; }).map(function (mat) {
           return { id: mat.item, qty: Number(mat.qty) > 0 ? Number(mat.qty) : 1 };
         })

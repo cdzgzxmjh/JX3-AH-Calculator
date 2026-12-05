@@ -9,7 +9,7 @@ const mapping = require('./jx3-item-map.json');
 const experienceModel = require('../miniapp/src/shared/experience-model.json');
 const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, `${a} != ${b}`);
 
-// Hand-computable fixtures: equal-width ROI bands, then lowest actual net spend.
+// Hand-computable fixtures for the best net gold route.
 const named = catalog.items.filter(i => mapping[i.name]).slice(0, 3);
 function fixture() {
   const cat = { meta: {}, items: named, skills: [{ id: 'duanzao', name: '锻造', type: 'craft' }], serverPrices: { test: { [named[0].id]: 5, [named[1].id]: 10, [named[2].id]: 7 } } };
@@ -155,6 +155,74 @@ function fixture() {
   near(model.analyze('duanzao', 'gold', 'mid').levels[0].econ.outs[0].qty, 1.5);
   // 单次经验 = 2×精力 = 20，所以 1→30 阶段要 25 次，总利润是单次的 25 倍
   near(model.analyze('duanzao', 'gold', 'mid').levels[0].profit, 231.25);
+}
+
+{
+  const cat = {
+    meta: {}, skills: [{ id: 'shennong', type: 'gather' }],
+    items: [{ id: 'herbA', name: '草药甲' }, { id: 'herbB', name: '草药乙' }],
+    serverPrices: { test: { herbA: 8, herbB: 12 }, other: { herbA: 6, herbB: 12 } },
+    recipes: [
+      { name: '甲', kind: 'gather', skillId: 'shennong', level: 1, energy: 40, outputs: [{ item: 'herbA', qty: 1, qtyMin: 1, qtyMax: 3, chance: 0.5 }] },
+      { name: '乙', kind: 'gather', skillId: 'shennong', level: 1, energy: 50, outputs: [{ item: 'herbB', qty: 1 }] }
+    ]
+  };
+  const bt = { meta: { expModel: { base: 1650, step: 0 } }, gates: {}, prices: {} };
+  const state = { serverId: 'test', settings: { taxRate: 0.1 }, fixedPrices: {} };
+  const model = createModel(bt, cat, () => state);
+  const gold = (level) => model.analyze('shennong', 'gold').levels[level - 1];
+  assert.equal(gold(30).name, '乙');
+  state.fixedPrices.herbA = { v: 10 };
+  assert.equal(gold(29).name, '乙', '30 级前两点为 13 次×9 与 11 次×10.8');
+  const after30 = gold(30);
+  assert.equal(after30.name, '甲', '30 级后两点为 21 次×9 与 17 次×10.8');
+  assert.equal(after30.exp, 80);
+  assert.equal(after30.count, 21);
+  near(after30.profit, 189, '固定价 × 区间中点 × 掉率 × 税后比例 × 采集次数');
+  state.serverId = 'other';
+  assert.equal(gold(30).name, '甲', '固定价在切服后继续生效');
+  state.fixedPrices.herbA.v = 6;
+  assert.equal(gold(30).name, '乙', '修改固定价后重新比较路线');
+  delete state.fixedPrices.herbA;
+  assert.equal(gold(30).name, '乙', '取消固定价后恢复该服行情');
+  const unknownPlan = { ...bt, meta: { ...bt.meta, gatherPlans: {
+    shennong: [{ from: 1, to: 50, points: [{ name: '未知产物', energy: 40 }, { name: '乙', energy: 50 }] }]
+  } } };
+  const planModel = createModel(unknownPlan, cat, () => state);
+  assert.equal(planModel.analyze('shennong', 'gold').levels[0].name, '乙');
+  cat.serverPrices.other = {};
+  const unknown = planModel.analyze('shennong', 'gold').levels[0];
+  assert.ok(unknown.count > 0, '缺价仍保留采集次数');
+  assert.equal(unknown.profit, null, '未知产物与缺价都不能算成零收益');
+}
+{
+  const namesake = '同名装备';
+  const exact = { id: 'm_x_7_12345', name: namesake };
+  const different = { id: 'm_x_7_12346', name: namesake };
+  const bt = { items: [{ n: namesake, k: '7_12345' }], gates: {}, prices: { test: [3] } };
+  const state = { serverId: 'test', fixedPrices: { [different.id]: { v: 999 } } };
+  const model = createModel(bt, { items: [exact, different], meta: {} }, () => state);
+  assert.equal(model.priceOfIndex(0).v, 3, '同名的另一件装备固定价不能串价');
+  state.fixedPrices[exact.id] = { v: 10 };
+  assert.equal(model.priceOfIndex(0).v, 10, '固定价按物品 key 精确命中');
+}
+{
+  const { state, bt, cat } = fixture();
+  bt.recipes.splice(2);
+  bt.recipes[1].o[0] = [2, 2, 4, 0.5];
+  const model = createModel(bt, cat, () => state);
+  const gold = () => model.analyze('duanzao', 'gold');
+  assert.equal(gold().levels[0].recipe.i, 2);
+  state.fixedPrices = { [named[1].id]: { v: 20 }, [named[2].id]: { v: 8 } };
+  assert.equal(gold().levels[0].recipe.i, 1, '固定产物价改变制造路线');
+  assert.equal(gold().gates[0].cost, 8, '突破交付按固定价');
+  near(gold().totals.total, gold().totals.profit - 32);
+  state.fixedPrices[named[2].id].v = 15;
+  assert.equal(gold().levels[0].recipe.i, 2);
+  near(gold().levels[0].econ.gross, 22.5);
+  delete state.fixedPrices[named[2].id];
+  assert.equal(gold().levels[0].recipe.i, 1);
+  assert.equal(gold().gates[0].cost, 7);
 }
 
 // All servers, skills, strategies and yield scenarios: no hidden unknown totals,

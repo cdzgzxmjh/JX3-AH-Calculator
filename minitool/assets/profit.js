@@ -56,13 +56,13 @@
     if (!o) return 1;
     const min = Number(o.qtyMin), max = Number(o.qtyMax);
     if (min > 0 && max > min) return (min + max) / 2;
-    return Number(o.qty) > 0 ? Number(o.qty) : 1;
+    return Number(o.qty) || 0;
   }
 
   function outputChance(o) {
     if (!o || o.chance == null) return 1;
     const c = Number(o.chance);
-    return Number.isFinite(c) ? Math.max(0, Math.min(1, c)) : 1;
+    return Number.isFinite(c) ? Math.max(0, Math.min(1, c)) : 0;
   }
 
   function vendorInfo(point, itemId) {
@@ -122,10 +122,12 @@
     if (!recipe || stack.indexOf(itemId) !== -1 || stack.length >= MAX_DEPTH) {
       return { ok: false, itemId: itemId, qty: qty, reason: '缺一线材料报价', missingItem: itemId };
     }
-    const out = outputFor(recipe, itemId);
-    if (!out || !(out.qty > 0)) return { ok: false, itemId: itemId, qty: qty, reason: '配方产出异常' };
-    const crafts = Math.max(1, Math.ceil(qty / out.qty));
-    let cost = 0, energy = recipe.energy * crafts;
+    const yieldQty = (recipe.outputs || []).reduce(function (sum, o) {
+      return sum + (o.item === itemId ? outputBaseQty(o) * outputChance(o) : 0);
+    }, 0);
+    if (!(yieldQty > 0)) return { ok: false, itemId: itemId, qty: qty, reason: '配方产出异常' };
+    const crafts = Math.max(1, Math.ceil(qty / yieldQty));
+    let cost = (Number(recipe.fee) || 0) * crafts, energy = recipe.energy * crafts;
     const chain = [];
     for (const m of (recipe.materials || [])) {
       const sub = build(m.item, point, m.qty * crafts, stack.concat([itemId]));
@@ -171,11 +173,21 @@
       if (sub.vendor) vendorUsed = true;
       (sub.chain || []).forEach(function (row) { chain.push(row); });
     }
-    chain.unshift({
-      itemId: itemId, qty: qty, quote: sale, path: selfCraft ? '含自造' : (fixedSale != null ? '固定价' : '购买可落地'),
-      energy: recipe.energy, recipe: recipe.name, root: true
+    const outputs = (recipe.outputs || []).map(function (o) {
+      const fixed = o.item === itemId ? fixedSale : fixedPrice(o.item);
+      const unit = o.item === itemId ? sale : fixed == null ? quote(point, o.item) : fixed;
+      const expectedQty = outputBaseQty(o) * outputChance(o);
+      return { itemId: o.item, unit: unit, expectedQty: expectedQty, fixed: fixed != null, sub: unit == null ? null : unit * expectedQty };
     });
-    const gross = sale * qty * chance;
+    chain.unshift(...outputs.map(function (o) {
+      const byproduct = o.itemId !== itemId;
+      return {
+        itemId: o.itemId, qty: o.expectedQty, quote: o.unit, root: true, byproduct: byproduct,
+        path: o.fixed ? '固定' : o.unit == null ? '缺价' : '行情',
+        energy: byproduct ? 0 : recipe.energy, recipe: recipe.name
+      };
+    }));
+    const gross = outputs.reduce(function (sum, o) { return sum + (o.sub || 0); }, 0);
     const net = gross * (1 - taxRate(tax));
     const profit = net - cost - (recipe.fee || 0);
     const energy = recipe.energy + extraEnergy;
@@ -184,7 +196,7 @@
       cost: cost, fee: recipe.fee || 0, profit: profit, energy: energy,
       perEnergy: energy > 0 ? profit / energy : null,
       purchase: !selfCraft, selfCraft: selfCraft, vendorUsed: vendorUsed, fixed: fixedSale != null,
-      chain: chain, path: selfCraft ? '含自造' : (vendorUsed ? '商店+购买' : (fixedSale != null ? '固定价' : '购买可落地'))
+      outputs: outputs, chain: chain, path: selfCraft ? '含自造' : (vendorUsed ? '商店+购买' : (fixedSale != null ? '固定价' : '购买可落地'))
     };
   }
 
@@ -210,6 +222,7 @@
   function skillTop(skillId, point, tax, limit) {
     const rows = [];
     const seen = Object.create(null);
+    const seenRecipes = new Set();
     (DATA.recipes || []).forEach(function (r) {
       if (r.kind !== 'craft' || r.skillId !== skillId) return;
       (r.outputs || []).forEach(function (o) {
@@ -217,7 +230,10 @@
         if (!item || item.kind !== 'product' || seen[o.item]) return;
         seen[o.item] = true;
         const ev = evaluate(o.item, point, tax);
-        if (ev.ok) rows.push(ev);
+        if (ev.ok && !seenRecipes.has(ev.recipe.id)) {
+          seenRecipes.add(ev.recipe.id);
+          rows.push(ev);
+        }
       });
     });
     rows.sort(function (a, b) {

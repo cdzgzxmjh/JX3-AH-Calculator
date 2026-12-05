@@ -58,11 +58,13 @@ const SID = C.Store.state.serverId;
   assert.equal(ev.ok, true, '制作收益应可核算');
   near(ev.qty, 2.5, '制作收益区间产量取中点');
   near(ev.chance, out.chance, '制作收益保留掉率');
-  near(ev.gross, ev.sale * 2.5 * out.chance, '制作收益产值 = 单价 × 中点 × 掉率');
+  const other = r.outputs[1];
+  const otherValue = (point.quotes[other.item] || 0) * other.qty * other.chance;
+  near(ev.gross, ev.sale * 2.5 * out.chance + otherValue, '制作收益包含有报价的副产物');
   C.Store.setFixedPrice(out.item, 100, '手动');
   const fixed = P.evaluate(out.item, point, 0.05);
   assert.equal(fixed.fixed, true, '制作收益应使用固定价');
-  near(fixed.gross, 100 * 2.5 * out.chance, '固定价产物产值');
+  near(fixed.gross, 100 * 2.5 * out.chance + otherValue, '固定价产物产值');
 }
 
 // 4. 固定材料：采购链标记固定，且不再回退商店/行情。

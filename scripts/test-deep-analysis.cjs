@@ -30,7 +30,7 @@ const DATA = {
     },
     {
       id: 'm1', kind: 'craft', skillId: 'craft', name: '成衣', level: 50, tier: 4, energy: 100,
-      outputs: [{ item: 'fin', qty: 1 }],
+      outputs: [{ item: 'fin', qty: 2, qtyMin: 2, qtyMax: 4, chance: 0.5 }],
       materials: [{ item: 'raw', qty: 1 }, { item: 'mid', qty: 1 }]
     },
     {
@@ -56,7 +56,9 @@ function load() {
   const window = { JX3Data: DATA };
   const context = { window, console, Date, Math, Number, Object, Array, String, isFinite, parseFloat, JSON };
   vm.createContext(context);
-  vm.runInContext(fs.readFileSync(path.join(root, 'assets', 'deep.js'), 'utf8'), context);
+  for (const file of ['core.js', 'deep.js']) {
+    vm.runInContext(fs.readFileSync(path.join(root, 'assets', file), 'utf8'), context);
+  }
   return window.JX3Deep;
 }
 
@@ -90,6 +92,9 @@ approx(day.rows.find(r => r.id === 'fin').changePct, 10, 'fin daily');
 assert.equal(day.recipes.usable, 1);
 const recipe = day.recipes.rows[0];
 assert.equal(recipe.id, 'm1');
+approx(recipe.revenueStart, 150, '主产物收入按区间中点乘掉率');
+approx(recipe.revenueEnd, 165);
+approx(recipe.marginDelta, 11);
 assert.ok(Math.abs(recipe.costChangePct - (34 / 30 - 1) * 100) < 1e-9);
 assert.ok(Math.abs(recipe.productChangePct - 10) < 1e-9);
 assert.ok(Math.abs(recipe.spread - (-3.3333333333333335)) < 1e-9);
