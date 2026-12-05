@@ -12,8 +12,8 @@ window.JX3Data = {
     "expansion": "苍生铸世",
     "levelCap": 50,
     "version": "苍生铸世 · 50 级",
-    "catalogVersion": "v3.10-output-midpoint",
-    "seedVersion": "v3.10-output-midpoint-2026-12-05",
+    "catalogVersion": "v3.11-recipe-output",
+    "seedVersion": "v3.11-recipe-output-2026-12-05",
     "updatedAt": "2026-11-22",
     "verifiedAt": "2026-11-22",
     "disclaimer": "制造配方与采集产出名称来自 JX3BOX 当前版本数据；采集按目标材料 + 稀有副产物掉率折算期望产值，稀有掉率为示例。各服务器价格由 scripts/update-jx3-prices.mjs 从 JX3BOX 拍卖自动更新；样本不足、无报价或异常高值回退梦江南示例价，请以本服交易行为准。",
@@ -4753,7 +4753,7 @@ window.JX3Data = {
       "origin": "JX3BOX 技艺助手 · 当前版本材料",
       "custom": false,
       "priceSource": "seed",
-      "gameKey": "10_1167",
+      "gameKey": "5_45721",
       "category": "homeland",
       "life": true
     },
@@ -19361,7 +19361,7 @@ window.JX3Data = {
           "chance": 0.7600002288818359
         },
         {
-          "item": "m_x_7_114864",
+          "item": "m_x_7_112792",
           "qty": 1,
           "qtyMin": 1,
           "qtyMax": 1,
@@ -19448,7 +19448,7 @@ window.JX3Data = {
           "chance": 0.7600002288818359
         },
         {
-          "item": "m_x_7_114861",
+          "item": "m_x_7_112789",
           "qty": 1,
           "qtyMin": 1,
           "qtyMax": 1,
@@ -23587,7 +23587,7 @@ window.JX3Data = {
           "chance": 0.7600002288818359
         },
         {
-          "item": "m_x_7_114858",
+          "item": "m_x_7_112786",
           "qty": 1,
           "qtyMin": 1,
           "qtyMax": 1,
@@ -26798,7 +26798,7 @@ window.JX3Data = {
           "chance": 0.7600002288818359
         },
         {
-          "item": "m_x_7_114861",
+          "item": "m_x_7_112789",
           "qty": 1,
           "qtyMin": 1,
           "qtyMax": 1,
@@ -26929,7 +26929,7 @@ window.JX3Data = {
           "chance": 0.7600002288818359
         },
         {
-          "item": "m_x_7_114864",
+          "item": "m_x_7_112792",
           "qty": 1,
           "qtyMin": 1,
           "qtyMax": 1,
@@ -28376,7 +28376,7 @@ window.JX3Data = {
           "chance": 0.7600002288818359
         },
         {
-          "item": "m_x_7_114855",
+          "item": "m_x_7_112783",
           "qty": 1,
           "qtyMin": 1,
           "qtyMax": 1,
@@ -28463,7 +28463,7 @@ window.JX3Data = {
           "chance": 0.7600002288818359
         },
         {
-          "item": "m_x_7_114858",
+          "item": "m_x_7_112786",
           "qty": 1,
           "qtyMin": 1,
           "qtyMax": 1,
@@ -28550,7 +28550,7 @@ window.JX3Data = {
           "chance": 0.7600002288818359
         },
         {
-          "item": "m_x_7_114855",
+          "item": "m_x_7_112783",
           "qty": 1,
           "qtyMin": 1,
           "qtyMax": 1,

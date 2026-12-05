@@ -129,10 +129,13 @@ async function main() {
   const map = JSON.parse(fs.readFileSync(path.join(ROOT, 'scripts', 'jx3-item-map.json'), 'utf8'));
   const itemByName = new Map();
   const itemById = new Map();
+  const itemByKey = new Map();
   for (const item of data.items) {
-    itemByName.set(item.name, item);
+    // 同名不同 key 的装备/家具不能互相覆盖；优先按 gameKey 映射。
+    if (!itemByName.has(item.name)) itemByName.set(item.name, item);
     itemById.set(item.id, item);
     if (!item.gameKey && map[item.name]) item.gameKey = map[item.name];
+    if (item.gameKey) itemByKey.set(item.gameKey, item);
   }
   const existingCraft = data.recipes.filter((r) => r.kind !== 'gather');
   const existingNames = new Set(existingCraft.map((r) => r.name));
@@ -186,10 +189,15 @@ async function main() {
     const detail = details[key] || {};
     const name = itemName(detail) || fallbackName;
     if (!name) throw new Error('物品缺少名称：' + key);
-    const mappedNameKey = map[name];
-    const existing = itemByName.get(name);
-    if (existing && (!existing.gameKey || existing.gameKey === key || mappedNameKey === key)) {
+    let existing = itemByKey.get(key);
+    if (!existing) {
+      const byName = itemByName.get(name);
+      // 同名物品只有“还没有 gameKey”时才能复用；已有其它 key 的同名物品必须新建。
+      if (byName && !byName.gameKey) existing = byName;
+    }
+    if (existing) {
       if (!existing.gameKey) existing.gameKey = key;
+      itemByKey.set(key, existing);
       keyToItemId.set(key, existing.id);
       return existing;
     }
@@ -212,6 +220,7 @@ async function main() {
     };
     data.items.push(item);
     itemById.set(id, item);
+    itemByKey.set(key, item);
     if (!itemByName.has(name)) itemByName.set(name, item);
     if (!map[name]) map[name] = key;
     keyToItemId.set(key, id);

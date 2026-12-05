@@ -4007,7 +4007,7 @@
     return {
       id: r.id, kind: r.kind, skillId: r.skillId, name: r.name, level: r.level,
       tier: r.tier, energy: r.energy, fee: r.fee || 0, note: r.note || '',
-      outputs: r.outputs.map(function (o) { return { item: o.item, qty: o.qty, qtyMin: o.qtyMin == null ? null : o.qtyMin, qtyMax: o.qtyMax == null ? null : o.qtyMax, chance: o.chance == null ? 1 : o.chance, newName: '' }; }),
+      outputs: r.outputs.map(function (o) { const q = (o.qtyMin != null && o.qtyMax != null && Number(o.qtyMax) > Number(o.qtyMin)) ? (Number(o.qtyMin) + Number(o.qtyMax)) / 2 : o.qty; return { item: o.item, qty: q, qtyMin: o.qtyMin == null ? null : o.qtyMin, qtyMax: o.qtyMax == null ? null : o.qtyMax, chance: o.chance == null ? 1 : o.chance, newName: '' }; }),
       materials: (r.materials || []).map(function (m) { return { item: m.item, qty: m.qty, newName: '' }; }),
       verified: r.verified, origin: r.origin, custom: r.custom
     };

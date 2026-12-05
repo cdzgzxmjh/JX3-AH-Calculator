@@ -38,7 +38,7 @@ const SID = C.Store.state.serverId;
     });
   });
   assert.equal(ranges, 169, '当前目录应有 169 个区间产物');
-  assert.match(D.meta.seedVersion, /^v3\.10-output-midpoint/, 'seedVersion 应升级以迁移已有本地配方');
+  assert.match(D.meta.seedVersion, /^v3\.11-recipe-output/, 'seedVersion 应升级以迁移已有本地配方');
 }
 
 // 1. 区间产量：2~3 必须按 2.5 计，不能按数据里的 qty=2 计。
@@ -156,6 +156,29 @@ const SID = C.Store.state.serverId;
   vm.runInContext(fs.readFileSync(path.join(ROOT, 'minitool/assets/data.js'), 'utf8'), miniSandbox);
   checkData(miniSandbox.window.JX3Data, 'minitool');
   checkData(JSON.parse(fs.readFileSync(path.join(ROOT, 'miniapp/src/shared/catalog.json'), 'utf8')), 'miniapp');
+}
+
+// 9. JX3BOX 同名装备的 key 不能互相覆盖（玄元鞋/帽的次级产物）。
+{
+  const expected = {
+    m_tailoring_1482: ['m_m_7_112569','m_x_7_112792','m_x_7_112793_2','m_x_7_112794_2','m_x_7_114862_2','m_x_7_114863_2','m_x_7_114864'],
+    m_tailoring_1481: ['m_m_7_112568','m_x_7_112789','m_x_7_112790_2','m_x_7_112791_2','m_x_7_114859_2','m_x_7_114860_2','m_x_7_114861'],
+    m_tailoring_1483: ['m_x_7_112567','m_x_7_112789','m_x_7_112790_2','m_x_7_112791_2','m_x_7_114859_2','m_x_7_114860_2','m_x_7_114861'],
+    m_tailoring_1485: ['m_x_7_112570','m_x_7_112792','m_x_7_112793_2','m_x_7_112794_2','m_x_7_114862_2','m_x_7_114863_2','m_x_7_114864'],
+    m_founding_1323: ['m_m_7_112582','m_x_7_112786','m_x_7_112787_2','m_x_7_112788_2','m_x_7_114856_2','m_x_7_114857_2','m_x_7_114858'],
+    m_founding_1319: ['m_x_7_112580','m_x_7_112783','m_x_7_112784_2','m_x_7_112785_2','m_x_7_114853_2','m_x_7_114854_2','m_x_7_114855'],
+    m_founding_1320: ['m_x_7_112581','m_x_7_112786','m_x_7_112787_2','m_x_7_112788_2','m_x_7_114856_2','m_x_7_114857_2','m_x_7_114858'],
+    m_founding_1321: ['m_x_7_112579','m_x_7_112783','m_x_7_112784_2','m_x_7_112785_2','m_x_7_114853_2','m_x_7_114854_2','m_x_7_114855']
+  };
+  Object.keys(expected).forEach(function (id) {
+    const r = D.recipes.find(function (x) { return x.id === id; });
+    assert.ok(r, id + ' 配方存在');
+    assert.equal(JSON.stringify(r.outputs.map(function (o) { return o.item; })), JSON.stringify(expected[id]), id + ' 次级产物 item id');
+  });
+  const furniture = D.recipes.find(function (r) { return r.id === 'm_furniture_423'; });
+  const linglan = D.items.find(function (i) { return i.id === 'm_m_5_45721'; });
+  assert.equal(linglan.gameKey, '5_45721', '铃兰·混彩 gameKey 应为 5_45721');
+  assert.ok(furniture.materials.some(function (m) { return m.item === 'm_m_5_45721'; }), '拼布自选包材料');
 }
 
 console.log('PASS: core range qty, chance, fixed prices, stats');

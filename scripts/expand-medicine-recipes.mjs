@@ -107,9 +107,15 @@ async function main() {
     const detail = det[key] || {};
     const name = detail.Name;
     if (!name) throw new Error('物品缺少名称：' + key);
-    let item = itemByKey.get(key) || itemByName.get(name);
+    let item = itemByKey.get(key);
+    if (!item) {
+      const byName = itemByName.get(name);
+      // 同名物品只有“还没有 gameKey”时才能复用；已有其它 key 的同名物品必须新建。
+      if (byName && !byName.gameKey) item = byName;
+    }
     if (item) {
       if (!item.gameKey) item.gameKey = key;
+      itemByKey.set(key, item);
       item.life = true;
       if (!item.skillId) item.skillId = 'zhiyao';
       keyToItem.set(key, item.id);
