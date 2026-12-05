@@ -5704,7 +5704,7 @@
       html += '<div class="mat-row out" data-output-row data-index="' + i + '">' +
         '<div class="field-stack"><select class="select" data-out-item data-draft-select>' + itemOptions(o.item, '选择物品', d.kind === 'gather' ? 'material' : 'product') + '</select>' +
           (o.item === '__new__' ? '<input class="input" data-out-new placeholder="新物品名称" value="' + U.esc(o.newName || '') + '">' : '') +
-          (d.kind === 'gather' ? '<label class="chance-line"><span>掉率</span><input class="input" type="number" min="0" max="100" step="0.1" data-out-chance value="' + ((o.chance == null ? 1 : o.chance) * 100).toFixed(1).replace(/\.0$/, '') + '"><span>%</span></label>' : '') +
+          (d.kind === 'gather' || (o.chance != null && Number(o.chance) < 0.999) ? '<label class="chance-line"><span>掉率</span><input class="input" type="number" min="0" max="100" step="0.1" data-out-chance value="' + ((o.chance == null ? 1 : o.chance) * 100).toFixed(1).replace(/\.0$/, '') + '"><span>%</span></label>' : '') +
         '</div>' +
         '<input class="input" type="number" min="0" step="0.5" data-out-qty data-out-min="' + (o.qtyMin == null ? '' : o.qtyMin) + '" data-out-max="' + (o.qtyMax == null ? '' : o.qtyMax) + '" value="' + o.qty + '" title="期望平均产出' + (o.qtyMin != null && o.qtyMax != null && o.qtyMax > o.qtyMin ? '（区间 ' + o.qtyMin + '~' + o.qtyMax + '）' : '') + '" aria-label="产出数量">' +
         '<button class="del" data-action="remove-out" data-index="' + i + '" aria-label="删除产出">' + icon('trash') + '</button>' +
