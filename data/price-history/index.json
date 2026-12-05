@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "timezone": "Asia/Shanghai",
-  "updatedAt": "2026-12-05T21:09:23+08:00",
+  "updatedAt": "2026-12-05T21:07:47+08:00",
   "catalogVersion": "v3.11-recipe-output",
   "itemCount": 1117,
   "servers": [
@@ -240,29 +240,29 @@
       "file": "days/2026-12-01.json",
       "points": 26,
       "baseAt": "2026-12-01T00:09:19+08:00",
-      "lastAt": "2026-12-01T23:09:05+08:00",
+      "lastAt": "2026-12-01T23:07:41+08:00",
       "catalogVersion": "v3.9-medicine",
       "itemCount": 1117,
       "compacted": false,
-      "bytes": 565266
+      "bytes": 564572
     },
     {
       "date": "2026-12-02",
       "file": "days/2026-12-02.json",
-      "points": 24,
-      "baseAt": "2026-12-02T00:09:00+08:00",
-      "lastAt": "2026-12-02T23:09:06+08:00",
+      "points": 25,
+      "baseAt": "2026-12-02T00:07:39+08:00",
+      "lastAt": "2026-12-02T23:07:43+08:00",
       "catalogVersion": "v3.9-medicine",
       "itemCount": 1117,
       "compacted": false,
-      "bytes": 550436
+      "bytes": 551765
     },
     {
       "date": "2026-12-03",
       "file": "days/2026-12-03.json",
       "points": 24,
-      "baseAt": "2026-12-03T00:09:21+08:00",
-      "lastAt": "2026-12-03T23:09:16+08:00",
+      "baseAt": "2026-12-03T00:07:55+08:00",
+      "lastAt": "2026-12-03T23:07:42+08:00",
       "catalogVersion": "v3.9-medicine",
       "itemCount": 1117,
       "compacted": false,
@@ -272,8 +272,8 @@
       "date": "2026-12-04",
       "file": "days/2026-12-04.json",
       "points": 24,
-      "baseAt": "2026-12-04T00:09:39+08:00",
-      "lastAt": "2026-12-04T23:09:22+08:00",
+      "baseAt": "2026-12-04T00:08:03+08:00",
+      "lastAt": "2026-12-04T23:07:46+08:00",
       "catalogVersion": "v3.9-medicine",
       "itemCount": 1117,
       "compacted": false,
@@ -283,12 +283,12 @@
       "date": "2026-12-05",
       "file": "days/2026-12-05.json",
       "points": 23,
-      "baseAt": "2026-12-05T00:09:17+08:00",
-      "lastAt": "2026-12-05T21:09:23+08:00",
-      "catalogVersion": "v3.11-recipe-output",
+      "baseAt": "2026-12-05T00:07:49+08:00",
+      "lastAt": "2026-12-05T21:07:47+08:00",
+      "catalogVersion": "v3.9-medicine",
       "itemCount": 1117,
       "compacted": false,
-      "bytes": 478896
+      "bytes": 477371
     }
   ]
 }
