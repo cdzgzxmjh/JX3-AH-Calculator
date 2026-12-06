@@ -590,6 +590,17 @@ table.data.compact { font-size: 12px; }
 .price-input.is-missing { border-color: color-mix(in srgb, var(--warning) 45%, var(--border)); }
 .price-input.is-fixed { color: var(--info); border-color: color-mix(in srgb, var(--info) 35%, var(--border)); background: color-mix(in srgb, var(--info) 7%, var(--input-bg)); }
 .price-input.sm { width: 76px; height: 26px; font-size: 11.5px; }
+.price-readonly {
+  display: inline-flex; align-items: center; justify-content: flex-end; gap: 5px;
+  width: 104px; height: 32px; padding: 0 8px; box-sizing: border-box;
+  font-size: 12px; font-weight: 600; color: var(--info);
+  border: 1px dashed color-mix(in srgb, var(--info) 38%, var(--border));
+  border-radius: 6px; background: color-mix(in srgb, var(--info) 6%, var(--input-bg));
+  white-space: nowrap;
+}
+.price-readonly.sm { width: 76px; height: 26px; font-size: 11.5px; padding: 0 6px; }
+.price-lock, .fixed-lock { display: inline-flex; align-items: center; color: var(--info); opacity: .8; }
+.price-lock svg, .fixed-lock svg { width: 12px; height: 12px; }
 
 .price-cell { display: inline-flex; align-items: center; gap: 6px; justify-content: flex-end; }
 .price-state { font-size: 9.5px; color: var(--muted-2); border: 1px solid var(--border-soft); border-radius: 3px; padding: 1px 4px; }
@@ -598,6 +609,7 @@ table.data.compact { font-size: 12px; }
 .price-state.missing { color: var(--warning); border-color: color-mix(in srgb, var(--warning) 30%, transparent); }
 .price-state.ok { color: var(--positive); border-color: color-mix(in srgb, var(--positive) 30%, transparent); }
 .price-state.vendor { color: var(--info); border-color: color-mix(in srgb, var(--info) 30%, transparent); }
+.price-state.locked { color: var(--info); border-color: color-mix(in srgb, var(--info) 45%, transparent); background: color-mix(in srgb, var(--info) 8%, transparent); font-weight: 700; }
 
 .pos { color: var(--positive); }
 .neg { color: var(--danger); }

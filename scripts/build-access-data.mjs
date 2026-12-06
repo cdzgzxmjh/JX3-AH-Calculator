@@ -18,6 +18,9 @@ vm.createContext(sandbox);
 vm.runInContext(src, sandbox);
 const DATA = sandbox.window.JX3Data;
 const cfg = JSON.parse(fs.readFileSync(path.join(ROOT, 'scripts/item-access-source.json'), 'utf8'));
+// 商店购买价：来自 JX3BOX /craft/price，冻结在 item-access-source.json 中。
+// 这里生成 p（金价）与 lock=1；运行时任何手动/行情更新都不得覆盖。
+const shopPrices = cfg.shopPrices || {};
 
 const gatherOut = new Set();
 for (const r of DATA.recipes || []) {
@@ -50,10 +53,51 @@ for (const it of DATA.items || []) {
   items[it.id] = { t: type, s: source, v: vendorFlag ? 1 : 0 };
   // c=gold：金币商店常驻；c=token：代币商店，不能直接套用金币固定价。
   if (vendorFlag) items[it.id].c = tokenVendors.has(it.id) ? 'token' : 'gold';
+  const shop = shopPrices[it.id];
+  if (shop) {
+    if (!vendorFlag || tokenVendors.has(it.id)) {
+      throw new Error(`shopPrices 只能用于金币商店物品：${it.id}`);
+    }
+    const v = Number(shop.v);
+    if (!Number.isFinite(v) || !(v > 0)) {
+      throw new Error(`shopPrices 价格无效：${it.id} = ${shop.v}`);
+    }
+    // p = 金币商店购买价（金）；lock = 系统冻结，不允许任何本地修改。
+    items[it.id].p = Math.round(v * 100) / 100;
+    items[it.id].lock = 1;
+    if (shop.shopName && shop.shopName !== it.name) items[it.id].pn = shop.shopName;
+  }
 }
-const out = { meta: { verifiedAt: cfg.verifiedAt || '', policy: cfg.policy || 'vendor-first' }, items };
+const out = {
+  meta: {
+    verifiedAt: cfg.verifiedAt || '',
+    policy: cfg.policy || 'vendor-first',
+    shopPriceVerifiedAt: cfg.shopPriceVerifiedAt || '',
+    shopPriceSource: cfg.shopPriceSource || ''
+  },
+  items
+};
+const missingShop = Object.keys(shopPrices).filter((id) => !items[id] || !items[id].p);
+if (missingShop.length) {
+  throw new Error(`shopPrices 引用了目录中不存在或无价格的物品：${missingShop.join(', ')}`);
+}
 const text = '/* 物品获取方式 · 由 scripts/build-access-data.mjs 生成 */\nwindow.JX3Access = ' + JSON.stringify(out, null, 1) + ';\n';
 fs.writeFileSync(path.join(ROOT, 'assets/access-data.js'), text);
+
+// 小程序不能直接读 window.JX3Access，生成同一份冻结价的 JSON 供 shared/engine 导入。
+if (Object.keys(shopPrices).length) {
+  const mpFile = path.join(ROOT, 'miniapp/src/shared/system-prices.json');
+  const mpOut = {
+    meta: {
+      verifiedAt: cfg.shopPriceVerifiedAt || '',
+      source: cfg.shopPriceSource || '',
+      currency: 'gold'
+    },
+    items: shopPrices
+  };
+  fs.writeFileSync(mpFile, JSON.stringify(mpOut, null, 2) + '\n');
+  console.log('wrote miniapp/src/shared/system-prices.json', Object.keys(shopPrices).length, 'items');
+}
 
 // 小工具使用同一份获取方式标签，但只保留它自己的目录物品。
 const miniFile = path.join(ROOT, 'minitool/assets/data.js');

@@ -141,7 +141,10 @@ for (const base of ['assets', 'minitool/assets']) {
 
 // Miniapp source uses ESM with extensionless imports and JSON handled by Taro.
 // Load the pure modules with the same dependencies and deterministic fixture.
-const modules = new Map([['catalog.json', catalog]]);
+const modules = new Map([
+  ['catalog.json', catalog],
+  ['system-prices.json', JSON.parse(read('miniapp/src/shared/system-prices.json'))]
+]);
 function miniModule(file) {
   if (!modules.has(file)) {
     const source = read(`miniapp/src/shared/${file}`)
@@ -156,6 +159,10 @@ function miniModule(file) {
   return modules.get(file);
 }
 const Engine = miniModule('engine.js');
+const sysPrices = JSON.parse(read('miniapp/src/shared/system-prices.json'));
+assert.equal(Object.keys(sysPrices.items).length, 40, '小程序系统商店价应为 40 项');
+assert.equal(Engine.systemPriceOf('bairanxian').v, 3, '小程序百染线系统价应为 3');
+assert.equal(Engine.systemPriceOf('m_m_5_89166').v, 20, '小程序黄蜡系统价应为 20');
 const mini = Engine.seedState();
 mini.serverId = 'a';
 mini.settings.taxRate = 0.1;

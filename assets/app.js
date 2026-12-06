@@ -152,6 +152,7 @@
     spark: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z"/>',
     message: '<path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H5l-2 2V11.5A8.5 8.5 0 0 1 11.5 3h1A8.5 8.5 0 0 1 21 11.5Z"/><path d="M8 9h8M8 13h5"/>',
     pin: '<path d="M12 17v5"/><path d="M8 3h8l-1 6 4 3v2H5v-2l4-3-1-6Z"/>',
+    lock: '<rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',
     filter: '<path d="M3 5h18l-7 8v6l-4-2v-4L3 5Z"/>',
     refreshPrice: '<path d="M4 4v6h6"/><path d="M20 20v-6h-6"/><path d="M4.6 15a8 8 0 0 0 13.8 2.4M19.4 9A8 8 0 0 0 5.6 6.6"/>'
   };
@@ -596,7 +597,9 @@
     return '<span class="skill-icon ' + (size || '') + '" style="--sc:' + s.color + '">' + icon(s.icon) + '</span>';
   }
   function priceStateBadge(p, itemId) {
-    if (itemId && Store.fixedPrice(itemId)) return '<span class="price-state vendor" title="固定价：不随行情更新">固定</span>';
+    const fixed = itemId ? Store.fixedPrice(itemId) : null;
+    if (fixed && fixed.locked) return '<span class="price-state locked" title="系统商店价：不可修改">系统固定</span>';
+    if (fixed) return '<span class="price-state vendor" title="固定价：不随行情更新">固定</span>';
     if (p.missing) return '<span class="price-state missing">缺价</span>';
     if (p.user) return '<span class="price-state user">已校准</span>';
     if (p.quote) return '<span class="price-state seed" title="来自 JX3BOX 该服拍卖样本">行情</span>';
@@ -618,6 +621,7 @@
   function quoteStateOf(item) {
     const sid = Store.state.serverId;
     const fixed = Store.fixedPrice(item.id);
+    if (fixed && fixed.locked) return { label: '系统固定', cls: 'locked', title: '系统商店价 ' + U.fmt(fixed.v, 2) + ' 金 · ' + (fixed.source || '商店') + ' · 不可修改' };
     if (fixed) return { label: '固定', cls: 'vendor', title: '固定价 ' + U.fmt(fixed.v, 2) + ' 金 · 不随行情更新' };
     const p = Store.price(sid, item.id);
     if (p.user) return { label: '手动', cls: 'user', title: '手动校准价格' };
@@ -694,8 +698,13 @@
   function priceInput(itemId, opts) {
     opts = opts || {};
     const fixed = Store.fixedPrice(itemId);
-    const p = fixed ? { v: fixed.v, missing: false, fixed: true } : Store.price(Store.state.serverId, itemId);
+    const p = fixed ? { v: fixed.v, missing: false, fixed: true, locked: !!fixed.locked } : Store.price(Store.state.serverId, itemId);
     const val = p.missing ? '' : (Number.isInteger(p.v) ? String(p.v) : p.v.toFixed(2));
+    if (p.locked) {
+      const tip = '系统商店价 ' + val + ' 金 · ' + (fixed.source || '商店') + ' · 不可修改';
+      return '<span class="price-readonly is-locked' + (opts.sm ? ' sm' : '') + '" title="' + U.esc(tip) + '" aria-label="' + U.esc(tip) + '">' +
+        U.esc(val) + '<span class="price-lock">' + icon('lock') + '</span></span>';
+    }
     return '<input class="price-input' + (p.missing ? ' is-missing' : '') + (opts.sm ? ' sm' : '') + (fixed ? ' is-fixed' : '') + '"' +
       ' type="number" min="0" step="0.01" inputmode="decimal"' +
       ' value="' + U.esc(val) + '" placeholder="未定价"' +
@@ -705,7 +714,11 @@
   }
   function fixedSwitch(itemId, opts) {
     opts = opts || {};
-    const on = !!Store.fixedPrice(itemId);
+    const fixed = Store.fixedPrice(itemId);
+    const on = !!fixed;
+    if (fixed && fixed.locked) {
+      return '<span class="fixed-lock" title="系统商店价，不可修改">' + icon('lock') + '</span>';
+    }
     return '<label class="switch" title="' + (on ? '取消固定价' : '加入固定价：不随行情更新') + '">' +
       '<input type="checkbox" data-fixed-toggle="' + U.esc(itemId) + '"' + (on ? ' checked' : '') + '>' +
       '<span class="track"></span></label>';
@@ -1078,6 +1091,7 @@
     const ac = audit && audit.items;
     let localQuote = 0, localVendor = 0, localBase = 0;
     (Store.state.items || []).forEach(function (it) {
+      if (Store.fixedPrice(it.id)) return;
       const price = Store.price(Store.state.serverId, it.id);
       if (price.user) return;
       if (price.quote) localQuote++;
@@ -1715,7 +1729,8 @@
       if (!it || !(Number(f.v) > 0)) return null;
       return {
         id: id, item: it, v: Number(f.v), source: f.source || '手动',
-        def: !!f.default, updatedAt: f.updatedAt || 0,
+        def: !!f.default, locked: !!(f.locked || Store.isLocked(id)),
+        updatedAt: f.updatedAt || 0,
         recipes: usage[id] || []
       };
     }).filter(Boolean).sort(function (a, b) {
@@ -1732,12 +1747,13 @@
     }) : rows;
     const affected = new Set();
     rows.forEach(function (r) { r.recipes.forEach(function (n) { affected.add(n); }); });
-    const manual = rows.filter(function (r) { return !r.def; }).length;
-    const defaults = rows.length - manual;
+    const manual = rows.filter(function (r) { return !r.locked && !r.def; }).length;
+    const systemLocked = rows.filter(function (r) { return r.locked; }).length;
+    const defaults = rows.length - manual - systemLocked;
 
     let html = '<div class="page">';
     html += '<div class="page-head"><div><h1 class="page-title">固定物价</h1>' +
-      '<p class="page-sub">统一管理配方中不随行情波动的物品价格。固定价优先于本服行情与商店价；行情更新不会覆盖，手动改价会写回固定价。</p></div>' +
+      '<p class="page-sub">统一管理配方中不随行情波动的物品价格。系统商店价已冻结，只读展示；本地固定价优先于本服行情与商店价，行情更新不会覆盖。</p></div>' +
       '<div class="page-tools">' +
         '<button class="btn" data-action="fixed-reset">' + icon('refresh') + '<span class="txt">恢复默认</span></button>' +
         '<button class="btn btn-primary" data-action="fixed-add">' + icon('plus') + '<span class="txt">新增固定物品</span></button>' +
@@ -1746,17 +1762,17 @@
 
     html += '<div class="kpi-grid">' +
       '<div class="kpi"><div class="kpi-label">固定物品</div><div class="kpi-value">' + rows.length + '<span class="kpi-unit">种</span></div>' +
-        '<div class="kpi-meta"><span>默认 ' + defaults + ' · 手动新增/修改 ' + manual + '</span></div></div>' +
+        '<div class="kpi-meta"><span>系统锁定 ' + systemLocked + ' · 默认 ' + defaults + ' · 手动 ' + manual + '</span></div></div>' +
       '<div class="kpi"><div class="kpi-label">影响配方</div><div class="kpi-value">' + affected.size + '<span class="kpi-unit">条</span></div>' +
         '<div class="kpi-meta"><span>材料或产物使用固定价</span></div></div>' +
-      '<div class="kpi"><div class="kpi-label">价格来源</div><div class="kpi-value" style="font-size:22px">本地</div>' +
-        '<div class="kpi-meta"><span>行情更新不覆盖固定价</span></div></div>' +
-      '<div class="kpi"><div class="kpi-label">计算优先级</div><div class="kpi-value" style="font-size:22px">固定 &gt; 商店 &gt; 行情</div>' +
-        '<div class="kpi-meta"><span>手动校准固定物品时写回固定价</span></div></div>' +
+      '<div class="kpi"><div class="kpi-label">价格来源</div><div class="kpi-value" style="font-size:22px">系统 + 本地</div>' +
+        '<div class="kpi-meta"><span>系统商店价只读 · 行情更新不覆盖</span></div></div>' +
+      '<div class="kpi"><div class="kpi-label">计算优先级</div><div class="kpi-value" style="font-size:22px">系统固定 &gt; 本地固定 &gt; 商店 &gt; 行情</div>' +
+        '<div class="kpi-meta"><span>系统固定价任何操作都不能修改</span></div></div>' +
     '</div>';
 
     html += '<section class="card section-gap"><div class="card-head"><div class="card-head-main">' +
-      '<h2 class="card-title">固定物品与价格</h2><p class="card-sub">直接改价即时保存；删除后按商店价/行情价计算 · 共 ' + filtered.length + ' 项</p></div>' +
+      '<h2 class="card-title">固定物品与价格</h2><p class="card-sub">系统锁定项只读；本地项可直接改价即时保存 · 共 ' + filtered.length + ' 项</p></div>' +
       '<div class="card-tools"><div class="search-box">' + icon('search') +
         '<input class="input" type="search" placeholder="搜索物品 / 来源" value="' + U.esc(p.q || '') + '" data-search="q" data-fkey="search" aria-label="搜索固定物品"></div></div></div>';
 
@@ -1775,18 +1791,23 @@
               '<div class="txt"><div class="t1">' + U.esc(r.item.name) + '</div><div class="t2">' + U.esc(r.id) + '</div></div></div></td>' +
             '<td class="dim">' + U.esc(sk ? sk.name : '—') + '</td>' +
             '<td><span class="dim">' + (r.item.kind === 'product' ? '产物' : '材料') + '</span></td>' +
-            '<td class="num"><input class="price-input sm" type="number" min="0" step="0.01" inputmode="decimal" value="' + U.esc(String(r.v)) + '" data-fixed-price="' + U.esc(r.id) + '" aria-label="' + U.esc(r.item.name) + ' 固定价（金）"></td>' +
-            '<td>' + (r.def
-              ? '<span class="badge badge-info" title="首次使用时按商店价写入">默认 · ' + U.esc(r.source) + '</span>'
-              : '<span class="badge badge-neutral" title="' + U.esc(r.source) + '">' + (r.source && r.source !== '手动' ? U.esc(r.source) : '手动') + '</span>') + '</td>' +
+            '<td class="num">' + (r.locked
+              ? '<span class="price-readonly is-locked sm" title="系统商店价 · 不可修改">' + U.esc(String(r.v)) + '<span class="price-lock">' + icon('lock') + '</span></span>'
+              : '<input class="price-input sm" type="number" min="0" step="0.01" inputmode="decimal" value="' + U.esc(String(r.v)) + '" data-fixed-price="' + U.esc(r.id) + '" aria-label="' + U.esc(r.item.name) + ' 固定价（金）">') + '</td>' +
+            '<td>' + (r.locked
+              ? '<span class="badge badge-info" title="' + U.esc('系统商店价 · ' + r.source) + '">' + icon('lock') + ' 系统 · ' + U.esc(r.source) + '</span>'
+              : r.def
+                ? '<span class="badge badge-info" title="首次使用时按商店价写入">默认 · ' + U.esc(r.source) + '</span>'
+                : '<span class="badge badge-neutral" title="' + U.esc(r.source) + '">' + (r.source && r.source !== '手动' ? U.esc(r.source) : '手动') + '</span>') + '</td>' +
             '<td class="num" title="' + U.esc(tip) + '">' + r.recipes.length + '</td>' +
-            '<td class="actions">' +
-              '<button class="icon-btn" data-action="fixed-edit" data-id="' + U.esc(r.id) + '" title="编辑固定物品" aria-label="编辑 ' + U.esc(r.item.name) + '">' + icon('edit') + '</button>' +
-              '<button class="icon-btn" data-action="fixed-delete" data-id="' + U.esc(r.id) + '" title="取消固定" aria-label="取消 ' + U.esc(r.item.name) + ' 固定价">' + icon('trash') + '</button>' +
+            '<td class="actions">' + (r.locked
+              ? '<span class="fixed-lock" title="系统商店价，不可编辑或取消">' + icon('lock') + '</span>'
+              : '<button class="icon-btn" data-action="fixed-edit" data-id="' + U.esc(r.id) + '" title="编辑固定物品" aria-label="编辑 ' + U.esc(r.item.name) + '">' + icon('edit') + '</button>' +
+                '<button class="icon-btn" data-action="fixed-delete" data-id="' + U.esc(r.id) + '" title="取消固定" aria-label="取消 ' + U.esc(r.item.name) + ' 固定价">' + icon('trash') + '</button>') +
             '</td></tr>';
         }).join('') + '</tbody></table></div>';
     }
-    html += '<div class="card-foot"><span>固定价是本地数据，导出备份会包含；行情更新只改行情价，不会覆盖固定价。精力收益分析的落地评级仍按行情快照。</span><span class="spacer"></span><span>共 ' + rows.length + ' 项 · 影响 ' + affected.size + ' 条配方</span></div></section>';
+    html += '<div class="card-foot"><span>系统固定价来自 JX3BOX 商店核验，已冻结，任何操作都不能修改；本地固定价可编辑，导出备份会包含。精力收益分析的落地评级仍按行情快照。</span><span class="spacer"></span><span>共 ' + rows.length + ' 项 · 影响 ' + affected.size + ' 条配方</span></div></section>';
 
     html += dataFoot();
     return html + '</div>';
@@ -1817,6 +1838,7 @@
       if (!hit) { toast('找不到该物品，请从下拉列表选择', 'error'); return; }
       id = hit.id;
     }
+    if (Store.isLocked(id)) { toast('系统商店价不可修改', 'error'); return; }
     if (!(Number(price) > 0)) { toast('固定价必须是大于 0 的数字', 'error'); return; }
     if (!Store.setFixedPrice(id, price, source)) { toast('保存固定价失败', 'error'); return; }
     closeModal();
@@ -2252,6 +2274,8 @@
   function serverSpreads() {
     const out = [];
     Store.state.items.forEach(function (it) {
+      // 系统商店价全服一致，不参与跨服价差。
+      if (Store.isLocked(it.id)) return;
       const ps = Store.state.servers.map(function (s) {
         return { server: s, price: Store.price(s.id, it.id).v };
       }).filter(function (x) { return x.price > 0; });
@@ -5720,7 +5744,7 @@
       }
       d.materials.forEach(function (m, i) {
         const it = m.item && m.item !== '__new__' ? item(m.item) : null;
-        const price = it ? Store.price(Store.state.serverId, it.id).v : 0;
+        const price = it ? Store.priceForCalc(Store.state.serverId, it.id).v : 0;
         const subtotal = price * (Number(m.qty) || 0);
         html += '<div class="mat-row" data-material-row data-index="' + i + '">' +
           '<div class="field-stack"><select class="select" data-mat-item data-draft-select>' + itemOptions(m.item, '选择物品', 'material') + '</select>' +
@@ -6223,11 +6247,12 @@
         break;
       }
       case 'fixed-add': openFixedModal(null); break;
-      case 'fixed-edit': openFixedModal(id); break;
+      case 'fixed-edit': if (Store.isLocked(id)) { toast('系统商店价不可修改', 'error'); break; } openFixedModal(id); break;
       case 'fixed-save': saveFixedModal(); break;
       case 'fixed-delete': {
         const it = item(id);
         if (!it) break;
+        if (Store.isLocked(id)) { toast('系统商店价不可取消', 'error'); break; }
         confirmDialog({
           title: '取消固定价？',
           message: '将把「' + it.name + '」从固定物价中移除，之后按商店价/行情价计算。行情更新后不会自动恢复。',
@@ -6245,7 +6270,7 @@
       case 'fixed-reset': {
         confirmDialog({
           title: '恢复默认固定价？',
-          message: '将把固定物价恢复为默认的金币商店材料与当前目录价，你手动新增或修改的固定价会被覆盖。',
+          message: '将重置本地固定价并恢复系统商店价。系统锁定的价格不可修改或删除；你手动新增或修改的本地固定价会被覆盖。',
           confirmText: '恢复默认',
           danger: true,
           onConfirm: function () {
@@ -6508,12 +6533,13 @@
       case 'apply-price-import': {
         const t = document.getElementById('price-import-text');
         const res = Store.importPrices(t ? t.value : '', Store.state.serverId);
-        if (!res.applied && !res.unmatched.length && !res.invalid.length) {
+        if (!res.applied && !res.unmatched.length && !res.invalid.length && !(res.locked || []).length) {
           toast('没有可导入的内容', 'error');
         } else {
           const extra = res.unmatched.length ? '；未匹配：' + res.unmatched.slice(0, 3).join('、') + (res.unmatched.length > 3 ? '…' : '') : '';
           const invalid = res.invalid.length ? '；格式错误 ' + res.invalid.length + ' 行' : '';
-          toast('已导入 ' + res.applied + ' 项到「' + server().name + '」' + extra + invalid, res.unmatched.length || res.invalid.length ? 'warn' : '');
+          const locked = (res.locked || []).length ? '；系统固定价跳过 ' + res.locked.length + ' 项' : '';
+          toast('已导入 ' + res.applied + ' 项到「' + server().name + '」' + extra + invalid + locked, res.unmatched.length || res.invalid.length || locked ? 'warn' : '');
           render();
         }
         break;
@@ -6528,6 +6554,7 @@
       }
       case 'clear-price': {
         const it = item(id);
+        if (Store.isLocked(id)) { toast('系统商店价不可修改', 'error'); break; }
         Store.clearPrice(Store.state.serverId, id);
         render();
         toast('已恢复「' + (it ? it.name : id) + '」的示例价');
@@ -6905,6 +6932,7 @@
     }
     if (t.matches('[data-fixed-toggle]')) {
       const itemId = t.getAttribute('data-fixed-toggle');
+      if (Store.isLocked(itemId)) { toast('系统商店价不可取消', 'error'); setTimeout(refreshAll, 0); return; }
       const on = !!t.checked;
       const ok = Store.toggleFixedPrice(itemId, on);
       const it = item(itemId);
@@ -6915,6 +6943,7 @@
     }
     if (t.matches('[data-fixed-price]')) {
       const itemId = t.getAttribute('data-fixed-price');
+      if (Store.isLocked(itemId)) { toast('系统商店价不可修改', 'error'); setTimeout(refreshAll, 0); return; }
       const ok = Store.setFixedPrice(itemId, t.value.trim(), '手动');
       if (!ok) {
         toast('固定价必须是大于 0 的数字', 'error');

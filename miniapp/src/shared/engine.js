@@ -3,6 +3,7 @@
    微信小程序、小红书小程序、H5 共用
    ========================================================================= */
 import catalog from './catalog.json';
+import systemPrices from './system-prices.json';
 import { num, round } from './format';
 
 export const DATA = catalog;
@@ -10,6 +11,25 @@ const CANON = {};
 (DATA.items || []).forEach(function (i) { CANON[i.id] = i; });
 export const SEED_TS = Date.parse(catalog.meta && catalog.meta.priceUpdatedAt) || Date.parse('2026-11-18T09:00:00+08:00');
 export const SCHEMA = 4;
+
+// 系统商店价：JX3BOX /craft/price 核验后冻结，任何本地操作都不能修改。
+export const SYSTEM_PRICES = systemPrices;
+const SYSTEM_ITEMS = systemPrices.items || {};
+export function systemPriceOf(itemId) {
+  const it = SYSTEM_ITEMS[itemId];
+  const v = Number(it && it.v);
+  if (!Number.isFinite(v) || !(v > 0)) return null;
+  return { v: round(v, 2), source: it.source || '主城商店', shopName: it.shopName || '', locked: true };
+}
+export function isSystemLocked(itemId) { return !!systemPriceOf(itemId); }
+export function systemFixedPrices() {
+  const out = {};
+  Object.keys(SYSTEM_ITEMS).forEach(function (id) {
+    const p = systemPriceOf(id);
+    if (p) out[id] = { v: p.v, source: p.source, default: true, locked: true, updatedAt: 0 };
+  });
+  return out;
+}
 
 export function clone(v) {
   return v == null ? v : JSON.parse(JSON.stringify(v));
@@ -40,6 +60,7 @@ export function seedState() {
     items: clone(DATA.items),
     recipes: clone(DATA.recipes),
     prices: {},
+    fixedPrices: systemFixedPrices(),
     stonePrices: {},
     stoneChances: {},
     stoneRecipeEdits: {},
@@ -114,6 +135,17 @@ export function normalize(saved) {
     });
   }).filter(function (r) { return r.outputs.length > 0; });
 
+  // 系统商店价强制写回；清掉锁定价的本服手动价，防止旧存储覆盖。
+  state.fixedPrices = state.fixedPrices && typeof state.fixedPrices === 'object' ? state.fixedPrices : {};
+  Object.keys(SYSTEM_ITEMS).forEach(function (id) {
+    const p = systemPriceOf(id);
+    if (!p) return;
+    state.fixedPrices[id] = { v: p.v, source: p.source, default: true, locked: true, updatedAt: 0 };
+    Object.keys(state.prices || {}).forEach(function (sid) {
+      if (state.prices[sid]) delete state.prices[sid][id];
+    });
+  });
+
   return state;
 }
 
@@ -157,6 +189,13 @@ export function isMarketFresh(state) {
 
 export function priceOf(state, itemId, serverId) {
   serverId = serverId || state.serverId;
+  const sys = systemPriceOf(itemId);
+  if (sys) {
+    return {
+      v: sys.v, t: SEED_TS, user: false, seed: false, missing: false,
+      fixed: true, locked: true, fixedSource: sys.source, quote: false
+    };
+  }
   const item = findItem(state, itemId);
   const bucket = state.prices[serverId] || {};
   const stored = bucket[itemId];
@@ -193,6 +232,12 @@ function outputQuantity(o, state, applyModifiers) {
 export function unitCost(state, itemId, opts, stack) {
   const serverId = opts.serverId || state.serverId;
   const market = priceOf(state, itemId, serverId);
+  if (market.locked) {
+    return {
+      value: market.v, market: market.v, source: 'fixed', recipeId: null,
+      missing: false, seed: false, fixed: true, locked: true, fixedSource: market.fixedSource
+    };
+  }
   const base = { value: market.v, market: market.v, source: 'market', recipeId: null, missing: !(market.v > 0), seed: market.seed };
   if (opts.basis !== 'min') return base;
   stack = stack || [];
@@ -298,10 +343,11 @@ export function rowsOf(state, opts) {
 
 export function statsOf(state, serverId) {
   serverId = serverId || state.serverId;
-  let user = 0, market = 0, quote = 0, seed = 0, missing = 0;
+  let user = 0, market = 0, quote = 0, seed = 0, missing = 0, locked = 0;
   state.items.forEach(function (i) {
     const p = priceOf(state, i.id, serverId);
-    if (p.user) user++;
+    if (p.locked) locked++;
+    else if (p.user) user++;
     else if (p.market) market++;
     // 包内 serverPrices 是 JX3BOX 本服报价；不能再算成「示例价」。
     else if (p.quote) quote++;
@@ -310,8 +356,8 @@ export function statsOf(state, serverId) {
   });
   return {
     total: state.items.length, user: user, market: market, quote: quote,
-    quoted: market + quote, seed: seed, missing: missing,
-    calibrated: state.items.length ? user / state.items.length : 0
+    quoted: market + quote, seed: seed, missing: missing, locked: locked,
+    calibrated: state.items.length ? (user + locked) / state.items.length : 0
   };
 }
 

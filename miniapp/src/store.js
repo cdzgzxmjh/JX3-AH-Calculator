@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import {
   DATA, seedState, normalize, priceOf, rowsOf, statsOf, simulate,
   median, avg, filterRows, sortRows, serverSpreads, findServer, findRecipe, findItem,
-  clone
+  isSystemLocked, clone
 } from './shared/engine';
 import { num, round } from './shared/format';
 import { isDefaultStoneRecipe, sanitizeStoneRecipe } from './shared/stones';
@@ -101,6 +101,7 @@ export const actions = {
   },
 
   setPrice: function (itemId, value, serverId) {
+    if (isSystemLocked(itemId)) return false;
     serverId = serverId || state.serverId;
     if (value === '' || value == null) {
       commit(function (s) {
@@ -118,6 +119,7 @@ export const actions = {
   },
 
   clearPrice: function (itemId, serverId) {
+    if (isSystemLocked(itemId)) return false;
     serverId = serverId || state.serverId;
     commit(function (s) {
       if (s.prices[serverId]) delete s.prices[serverId][itemId];
@@ -341,7 +343,7 @@ export const actions = {
 
   importPrices: function (text, serverId) {
     serverId = serverId || state.serverId;
-    const result = { applied: 0, unmatched: [], invalid: [] };
+    const result = { applied: 0, unmatched: [], invalid: [], locked: [] };
     const nameMap = {};
     state.items.forEach(function (i) { nameMap[i.name] = i.id; });
     const idMap = {};
@@ -363,6 +365,7 @@ export const actions = {
       }
       const id = nameMap[name] || idMap[name];
       if (!id) { result.unmatched.push(name); return; }
+      if (isSystemLocked(id)) { result.locked.push(name); return; }
       const n = Number(String(value).replace(/[^\d.-]/g, ''));
       if (!Number.isFinite(n) || n < 0) { result.invalid.push(line); return; }
       updates[id] = round(n, 2);

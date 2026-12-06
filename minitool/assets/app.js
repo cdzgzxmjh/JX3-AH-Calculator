@@ -87,6 +87,7 @@
     menu: '<path d="M3 6h18M3 12h18M3 18h18"/>',
     compare: '<path d="M12 3v18"/><path d="M7 8H3l2.5 4L3 16h4"/><path d="M17 8h4l-2.5 4L21 16h-4"/>',
     clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    lock: '<rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',
     refresh: '<path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/>',
     external: '<path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
     shield: '<path d="M12 3l8 3v6c0 4.4-3.2 7.9-8 9-4.8-1.1-8-4.6-8-9V6l8-3Z"/><path d="M9 12l2 2 4-4"/>',
@@ -190,7 +191,9 @@
     return '<span class="skill-icon ' + (size || '') + '" style="--sc:' + s.color + '">' + icon(s.icon) + '</span>';
   }
   function priceStateBadge(p, itemId) {
-    if (itemId && Store.fixedPrice(itemId)) return '<span class="price-state vendor" title="固定价：不随行情更新">固定</span>';
+    const fixed = itemId ? Store.fixedPrice(itemId) : null;
+    if (fixed && fixed.locked) return '<span class="price-state locked" title="系统商店价：不可修改">系统固定</span>';
+    if (fixed) return '<span class="price-state vendor" title="固定价：不随行情更新">固定</span>';
     if (p.missing) return '<span class="price-state missing">缺价</span>';
     if (p.user) return '<span class="price-state user">已校准</span>';
     if (p.quote) return '<span class="price-state seed" title="来自 JX3BOX 该服拍卖样本">行情</span>';
@@ -212,6 +215,7 @@
   function quoteStateOf(item) {
     const sid = Store.state.serverId;
     const fixed = Store.fixedPrice(item.id);
+    if (fixed && fixed.locked) return { label: '系统固定', cls: 'locked', title: '系统商店价 ' + U.fmt(fixed.v, 2) + ' 金 · ' + (fixed.source || '商店') + ' · 不可修改' };
     if (fixed) return { label: '固定', cls: 'vendor', title: '固定价 ' + U.fmt(fixed.v, 2) + ' 金 · 不随行情更新' };
     const p = Store.price(sid, item.id);
     if (p.user) return { label: '手动', cls: 'user', title: '手动校准价格' };
@@ -257,8 +261,13 @@
   function priceInput(itemId, opts) {
     opts = opts || {};
     const fixed = Store.fixedPrice(itemId);
-    const p = fixed ? { v: fixed.v, missing: false, fixed: true } : Store.price(Store.state.serverId, itemId);
+    const p = fixed ? { v: fixed.v, missing: false, fixed: true, locked: !!fixed.locked } : Store.price(Store.state.serverId, itemId);
     const val = p.missing ? '' : (Number.isInteger(p.v) ? String(p.v) : p.v.toFixed(2));
+    if (p.locked) {
+      const tip = '系统商店价 ' + val + ' 金 · ' + (fixed.source || '商店') + ' · 不可修改';
+      return '<span class="price-readonly is-locked' + (opts.sm ? ' sm' : '') + '" title="' + U.esc(tip) + '" aria-label="' + U.esc(tip) + '">' +
+        U.esc(val) + '<span class="price-lock">' + icon('lock') + '</span></span>';
+    }
     return '<input class="price-input' + (p.missing ? ' is-missing' : '') + (opts.sm ? ' sm' : '') + (fixed ? ' is-fixed' : '') + '"' +
       ' type="number" min="0" step="0.01" inputmode="decimal"' +
       ' value="' + U.esc(val) + '" placeholder="未定价"' +
@@ -268,7 +277,11 @@
   }
   function fixedSwitch(itemId, opts) {
     opts = opts || {};
-    const on = !!Store.fixedPrice(itemId);
+    const fixed = Store.fixedPrice(itemId);
+    const on = !!fixed;
+    if (fixed && fixed.locked) {
+      return '<span class="fixed-lock" title="系统商店价，不可修改">' + icon('lock') + '</span>';
+    }
     return '<label class="switch" title="' + (on ? '取消固定价' : '加入固定价：不随行情更新') + '">' +
       '<input type="checkbox" data-fixed-toggle="' + U.esc(itemId) + '"' + (on ? ' checked' : '') + '>' +
       '<span class="track"></span></label>';
@@ -1523,6 +1536,8 @@
   function serverSpreads() {
     const out = [];
     Store.state.items.forEach(function (it) {
+      // 系统商店价全服一致，不参与跨服价差。
+      if (Store.isLocked(it.id)) return;
       const ps = Store.state.servers.map(function (s) {
         return { server: s, price: Store.price(s.id, it.id).v };
       }).filter(function (x) { return x.price > 0; });
@@ -4226,7 +4241,7 @@
       }
       d.materials.forEach(function (m, i) {
         const it = m.item && m.item !== '__new__' ? item(m.item) : null;
-        const price = it ? Store.price(Store.state.serverId, it.id).v : 0;
+        const price = it ? Store.priceForCalc(Store.state.serverId, it.id).v : 0;
         const subtotal = price * (Number(m.qty) || 0);
         html += '<div class="mat-row" data-material-row data-index="' + i + '">' +
           '<div class="field-stack"><select class="select" data-mat-item data-draft-select>' + itemOptions(m.item, '选择物品', 'material') + '</select>' +
@@ -4941,12 +4956,13 @@
       case 'apply-price-import': {
         const t = document.getElementById('price-import-text');
         const res = Store.importPrices(t ? t.value : '', Store.state.serverId);
-        if (!res.applied && !res.unmatched.length && !res.invalid.length) {
+        if (!res.applied && !res.unmatched.length && !res.invalid.length && !(res.locked || []).length) {
           toast('没有可导入的内容', 'error');
         } else {
           const extra = res.unmatched.length ? '；未匹配：' + res.unmatched.slice(0, 3).join('、') + (res.unmatched.length > 3 ? '…' : '') : '';
           const invalid = res.invalid.length ? '；格式错误 ' + res.invalid.length + ' 行' : '';
-          toast('已导入 ' + res.applied + ' 项到「' + server().name + '」' + extra + invalid, res.unmatched.length || res.invalid.length ? 'warn' : '');
+          const locked = (res.locked || []).length ? '；系统固定价跳过 ' + res.locked.length + ' 项' : '';
+          toast('已导入 ' + res.applied + ' 项到「' + server().name + '」' + extra + invalid + locked, res.unmatched.length || res.invalid.length || locked ? 'warn' : '');
           render();
         }
         break;
@@ -4961,6 +4977,7 @@
       }
       case 'clear-price': {
         const it = item(id);
+        if (Store.isLocked(id)) { toast('系统商店价不可修改', 'error'); break; }
         Store.clearPrice(Store.state.serverId, id);
         render();
         toast('已恢复「' + (it ? it.name : id) + '」的示例价');
@@ -5290,6 +5307,7 @@
     }
     if (t.matches('[data-price-item]')) {
       const itemId = t.getAttribute('data-price-item');
+      if (Store.isLocked(itemId)) { toast('系统商店价不可修改', 'error'); setTimeout(refreshAll, 0); return; }
       const val = t.value.trim();
       const fixed = Store.fixedPrice(itemId);
       let ok;
@@ -5310,6 +5328,7 @@
     }
     if (t.matches('[data-fixed-toggle]')) {
       const itemId = t.getAttribute('data-fixed-toggle');
+      if (Store.isLocked(itemId)) { toast('系统商店价不可取消', 'error'); setTimeout(refreshAll, 0); return; }
       const on = !!t.checked;
       const ok = Store.toggleFixedPrice(itemId, on);
       const it = item(itemId);

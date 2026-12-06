@@ -131,7 +131,26 @@
   /* ------------------------------------------------------------------ */
   /* 状态                                                               */
   /* ------------------------------------------------------------------ */
+  // 系统商店价：JX3BOX /craft/price 核验后冻结在 access-data 的 p 字段。
+  // lock=1 表示任何本地操作、行情更新、导入都不能修改。
+  function systemPriceOf(itemId) {
+    const A = window.JX3Access;
+    const a = A && A.items ? A.items[itemId] : null;
+    if (!a || !a.lock) return null;
+    const v = Number(a.p);
+    if (!Number.isFinite(v) || !(v > 0)) return null;
+    return {
+      v: U.round(v, 2),
+      source: a.s || '主城商店',
+      shopName: a.pn || '',
+      verifiedAt: (A.meta && A.meta.shopPriceVerifiedAt) || '',
+      locked: true
+    };
+  }
+  function isSystemLocked(itemId) { return !!systemPriceOf(itemId); }
+
   // 默认固定价：配方里金币商店可购的材料，首次使用时写入本机固定价表。
+  // 系统商店价优先；其余默认项仍按目录 base 生成。
   // 之后行情更新只改 base/serverPrices，不会覆盖这份用户数据。
   function defaultFixedPrices() {
     const out = {};
@@ -143,6 +162,11 @@
       (r.materials || []).forEach(function (m) { if (m && m.item) used[m.item] = true; });
     });
     Object.keys(used).forEach(function (id) {
+      const sys = systemPriceOf(id);
+      if (sys) {
+        out[id] = { v: sys.v, source: sys.source, default: true, locked: true, updatedAt: 0 };
+        return;
+      }
       const a = A.items[id];
       if (!a || a.c !== 'gold') return;
       const item = CANON[id];
@@ -273,6 +297,25 @@
         });
         state.fixedPrices = cleanFixed;
       }
+      // 系统商店价是只读事实：每个 locked 物品强制写回系统价，
+      // 并清掉本服手动价，防止旧数据/导入残留覆盖。
+      const itemIds = new Set((state.items || []).map(function (i) { return i.id; }));
+      const A = window.JX3Access;
+      Object.keys(A && A.items ? A.items : {}).forEach(function (id) {
+        if (!itemIds.has(id)) return;
+        const sys = systemPriceOf(id);
+        if (!sys) return;
+        state.fixedPrices[id] = {
+          v: sys.v,
+          source: sys.source,
+          default: true,
+          locked: true,
+          updatedAt: 0
+        };
+        Object.keys(state.prices || {}).forEach(function (sid) {
+          if (state.prices[sid]) delete state.prices[sid][id];
+        });
+      });
       return state;
     },
 
@@ -346,12 +389,19 @@
 
     /* ---- 固定价：与行情分离，行情更新不覆盖 -------------------------- */
     fixedPrice: function (itemId) {
+      const sys = systemPriceOf(itemId);
+      if (sys) {
+        return {
+          v: sys.v, source: sys.source, default: true, locked: true,
+          shopName: sys.shopName, updatedAt: 0
+        };
+      }
       const f = this.state && this.state.fixedPrices ? this.state.fixedPrices[itemId] : null;
       const v = Number(f && typeof f === 'object' ? f.v : f);
       if (!Number.isFinite(v) || !(v > 0)) return null;
       return {
         v: v, source: String(f.source || '固定'), default: !!f.default,
-        updatedAt: Number(f.updatedAt) || 0
+        locked: !!(f && f.locked), updatedAt: Number(f.updatedAt) || 0
       };
     },
 
@@ -360,13 +410,18 @@
       if (f) {
         return {
           v: f.v, t: f.updatedAt || seedTimestamp(), user: false, seed: false,
-          missing: false, fixed: true, fixedSource: f.source, quote: false
+          missing: false, fixed: true, locked: !!f.locked, fixedSource: f.source, quote: false
         };
       }
       return this.price(serverId, itemId);
     },
 
+    isLocked: function (itemId) { return isSystemLocked(itemId); },
+
+    systemPrice: function (itemId) { return systemPriceOf(itemId); },
+
     setFixedPrice: function (itemId, value, source) {
+      if (isSystemLocked(itemId)) return false;
       const item = itemOf(itemId);
       const n = U.round(value, 2);
       if (!item || !Number.isFinite(n) || !(n > 0)) return false;
@@ -382,6 +437,7 @@
     },
 
     removeFixedPrice: function (itemId) {
+      if (isSystemLocked(itemId)) return false;
       if (!this.state.fixedPrices || !this.state.fixedPrices[itemId]) return false;
       delete this.state.fixedPrices[itemId];
       this.save();
@@ -389,6 +445,7 @@
     },
 
     toggleFixedPrice: function (itemId, enabled) {
+      if (isSystemLocked(itemId)) return !!enabled;
       if (!enabled) return this.removeFixedPrice(itemId);
       if (this.fixedPrice(itemId)) return true;
       if (!itemOf(itemId)) return false;
@@ -428,6 +485,7 @@
     },
 
     setPrice: function (serverId, itemId, value, opts) {
+      if (isSystemLocked(itemId)) return false;
       const item = itemOf(itemId);
       if (!item) return false;
       // 固定价物品的手动校正写回固定价表，而不是本服行情价。
@@ -464,6 +522,7 @@
     },
 
     clearPrice: function (serverId, itemId) {
+      if (isSystemLocked(itemId)) return false;
       if (this.fixedPrice(itemId)) {
         this.removeFixedPrice(itemId);
         return;
@@ -600,7 +659,7 @@
 
     importPrices: function (text, serverId) {
       const lines = String(text || '').split(/\r?\n/);
-      const result = { applied: 0, unmatched: [], invalid: [] };
+      const result = { applied: 0, unmatched: [], invalid: [], locked: [] };
       const nameMap = {};
       this.state.items.forEach(function (i) { nameMap[i.name] = i.id; });
       const idMap = {};
@@ -623,6 +682,7 @@
         }
         const id = nameMap[name] || idMap[name];
         if (!id) { result.unmatched.push(name); return; }
+        if (Store.isLocked(id)) { result.locked.push(name); return; }
         const n = Number(String(value).replace(/[^\d.-]/g, ''));
         if (!Number.isFinite(n) || n < 0) { result.invalid.push(line); return; }
         if (!Store.setPrice(serverId, id, n, { silent: true })) { result.invalid.push(line); return; }
@@ -652,6 +712,8 @@
   // 没有单独商店价时回退目录基准价 base（项目既有口径）。
   function shopPriceOf(itemId) {
     const a = accessOf(itemId);
+    const sys = systemPriceOf(itemId);
+    if (sys) return { value: sys.v, source: sys.source, access: a, locked: true };
     if (!a || (a.t !== 'vendor' && !a.v) || a.c === 'token') return null;
     const item = CANON[itemId] || itemOf(itemId);
     if (!item) return null;
@@ -691,7 +753,7 @@
       if (fixed) {
         return {
           value: fixed.v, market: market.v, source: 'fixed', recipeId: null,
-          missing: false, seed: false, fixed: true, fixedSource: fixed.source
+          missing: false, seed: false, fixed: true, locked: !!fixed.locked, fixedSource: fixed.source
         };
       }
       const marketBase = {
@@ -1005,6 +1067,8 @@
     serverOf: serverOf,
     itemsOfSkill: itemsOfSkill,
     recipesOfSkill: recipesOfSkill,
+    systemPriceOf: systemPriceOf,
+    isSystemLocked: isSystemLocked,
     SEED_TS: SEED_TS,
     seedTimestamp: seedTimestamp
   };

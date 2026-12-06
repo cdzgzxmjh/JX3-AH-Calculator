@@ -11,7 +11,7 @@ import Toggle from '../../components/Toggle';
 import Empty from '../../components/Empty';
 import DataNote from '../../components/DataNote';
 import { useStore } from '../../store';
-import { DATA, priceOf, rowsOf, filterRows, sortRows, findItem } from '../../shared/engine';
+import { DATA, priceOf, rowsOf, filterRows, sortRows, findItem, isSystemLocked } from '../../shared/engine';
 import { fmt, fmtInt, fmtPct, fmtSigned } from '../../shared/format';
 import { gradeOf, isVisibleGrade, gradeCounts } from '../../shared/landability';
 
@@ -73,11 +73,13 @@ function Skills() {
     Taro.navigateTo({ url: '/pages/analysis/index?skill=' + sk.id });
   }
   function savePrice(itemId, val) {
-    if (!actions.setPrice(itemId, val)) Taro.showToast({ title: '价格需为非负数字', icon: 'none' });
+    if (isSystemLocked(itemId)) Taro.showToast({ title: '系统商店价不可修改', icon: 'none' });
+    else if (!actions.setPrice(itemId, val)) Taro.showToast({ title: '价格需为非负数字', icon: 'none' });
     else Taro.showToast({ title: '已更新价格', icon: 'none' });
   }
   function priceLabel(p) {
     if (p.missing) return { text: '缺价', cls: 'warn' };
+    if (p.locked) return { text: '系统固定', cls: 'info' };
     if (p.user) return { text: '已校准', cls: 'hot' };
     if (p.market) return { text: '云端', cls: 'info' };
     if (p.quote) return { text: '本服报价', cls: 'info' };
@@ -203,7 +205,7 @@ function Skills() {
                   </View>
                   <Text className='v2-row-ds'>{it.kind === 'product' ? '成品' : '材料'} · {it.source || 'JX3BOX'}</Text>
                 </View>
-                <PriceInput value={p.missing ? '' : p.v} onSave={function (v) { savePrice(it.id, v); }} />
+                <PriceInput value={p.missing ? '' : p.v} locked={!!p.locked} title={'系统商店价 ' + p.v + ' 金 · 不可修改'} onSave={function (v) { savePrice(it.id, v); }} />
               </View>
             );
           })}

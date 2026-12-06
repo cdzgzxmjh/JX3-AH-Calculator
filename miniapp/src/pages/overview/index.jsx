@@ -126,7 +126,7 @@ function Overview() {
         items={[
           { k: '最优精力收益', v: best ? fmt(best.calc.perEnergy, 2) : '—', u: '金/精力', m: best ? best.recipe.name : '缺价' },
           { k: '盈利配方', v: positives, u: '/ ' + scopedRows.length, m: '亏损 ' + negatives + ' · 缺价 ' + missing, tone: positives ? 'v2-pos' : '' },
-          { k: '行情校准', v: Math.round(stats.calibrated * 100), u: '%', m: '已校准 ' + stats.user + ' / ' + stats.total + ' 项' },
+          { k: '行情校准', v: Math.round(stats.calibrated * 100), u: '%', m: '系统固定 ' + stats.locked + ' · 已校准 ' + stats.user + ' / ' + stats.total + ' 项' },
           { k: '满精力预估', v: fmtWan(sim.profit, 2), u: '金', m: '精确 ' + fmt(sim.profit, 2) + ' · 用尽 ' + fmtInt(sim.used), tone: 'v2-pos' }
         ]}
       />

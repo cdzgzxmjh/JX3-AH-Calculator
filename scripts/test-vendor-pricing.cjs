@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 /**
- * 商店价优先回归：
+ * 商店价/系统固定价回归：
  *   node scripts/test-vendor-pricing.cjs
  *
  * 覆盖：
- * 1. 配方材料里哪些是商店可购；
- * 2. 主计算器（core.js）对商店可购材料优先用商店固定价；
- * 3. 手动校准价优先于商店价；
- * 4. 落地校验（profit.js）的采购链标记「商店」。
+ * 1. 配方中的商店可购材料清单（金币 40 / 代币 12）；
+ * 2. 金币商店材料使用冻结的系统价，代币商店不套用金币价；
+ * 3. 系统价拒绝手动修改；非锁定材料仍可手动校准；
+ * 4. 落地校验（profit.js）采购链把系统价标记为「固定」。
  */
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -59,48 +59,31 @@ assert.ok(!vendorList.some((v) => v.name === '地脉玄元'), '地脉玄元不�
 assert.ok(tokenVendor.some((v) => v.name === '五味子'), '五味子应为代币商店');
 assert.equal(C.Calc.shopPrice('m_m_5_30835'), null, '代币商店不应套用金币固定价');
 
-// ---- 2. core：商店价优先于本服拍卖价 ----
+// ---- 2. 金币商店材料使用冻结系统价 ----
 C.Store.init();
-// 商店价回退测试先移除默认固定价；固定价默认写入由 test-fixed-prices.cjs 覆盖。
-C.Store.removeFixedPrice('bairanxian');
-C.Store.removeFixedPrice('m_m_5_31995');
-const SID = 's_jiutian'; // 百染线本服报价 5.3 > 目录商店价 3.25
-const shopBefore = C.Calc.shopPrice('bairanxian');
-assert.ok(shopBefore && shopBefore.value > 0, '百染线应有商店价');
-const bairanxianQuote = C.Store.price(SID, 'bairanxian');
-assert.ok(bairanxianQuote.v > shopBefore.value, '测试服百染线拍卖价应高于商店价');
+const SID = 's_jiutian'; // 百染线本服报价 5.3 > 系统价 3
+const locked = C.Store.fixedPrice('bairanxian');
+assert.ok(locked && locked.locked, '百染线应是锁定系统价');
+assert.equal(locked.v, 3, '百染线系统价应为 3');
+assert.equal(A.items.bairanxian.p, 3, 'access-data 应写入 p=3');
+
+const shop = C.Calc.shopPrice('bairanxian');
+assert.ok(shop && shop.value > 0, '百染线应有商店价');
+assert.equal(shop.value, 3, '商店价应使用系统价');
+assert.equal(shop.locked, true);
+assert.equal(C.Calc.shopPrice('m_m_5_31995').value, 0.6, '药罐系统价应为 0.6');
 
 const marketBasis = C.Calc.unitCost('bairanxian', { serverId: SID, basis: 'market' });
-assert.equal(marketBasis.source, 'vendor', '市场价口径下商店可购材料应优先商店价');
-assert.equal(marketBasis.value, shopBefore.value, '应使用商店固定价');
-assert.equal(marketBasis.vendorSource, '主城针线商');
+assert.equal(marketBasis.source, 'fixed', '市场价口径下应优先系统固定价');
+assert.equal(marketBasis.value, 3, '应使用 3 金系统价');
+assert.equal(marketBasis.locked, true);
 
 const minBasis = C.Calc.unitCost('bairanxian', { serverId: SID, basis: 'min' });
-assert.equal(minBasis.value, shopBefore.value, '取最低口径下商店价更低时应取商店价');
+assert.equal(minBasis.value, 3, '取最低口径下系统价仍是下限，不应被自制成本顶掉');
 
 // 非商店物品仍走行情
 const dimai = C.Calc.unitCost('dimai', { serverId: SID, basis: 'market' });
 assert.equal(dimai.source, 'market', '非商店物品应继续使用行情价');
-
-// ---- 3. 手动校准价优先 ----
-C.Store.state.prices[SID] = C.Store.state.prices[SID] || {};
-C.Store.state.prices[SID].bairanxian = { v: 9.99, t: Date.now() };
-const manual = C.Calc.unitCost('bairanxian', { serverId: SID, basis: 'market' });
-assert.equal(manual.value, 9.99, '手动校准价应优先于商店价');
-assert.equal(manual.manual, true);
-
-const recipe = D.recipes.find((r) => r.name === '玄元星平衫');
-const calc = C.Calc.recipe(recipe, { serverId: SID, basis: 'market' });
-const bairanxianRow = calc.materials.find((m) => m.itemId === 'bairanxian');
-assert.equal(bairanxianRow.unit, 9.99, '配方材料行应使用手动价');
-assert.equal(bairanxianRow.manual, true);
-
-// 清掉手动价，恢复商店价
-delete C.Store.state.prices[SID].bairanxian;
-const restored = C.Calc.recipe(recipe, { serverId: SID, basis: 'market' });
-const restoredRow = restored.materials.find((m) => m.itemId === 'bairanxian');
-assert.equal(restoredRow.unit, shopBefore.value, '清除手动价后应回退商店价');
-assert.equal(restoredRow.vendor, true);
 
 // 代币商店材料在配方行里单独标记，且不套用金币商店价
 const basan = D.recipes.find((r) => r.name === '巴山凝神丹');
@@ -110,21 +93,33 @@ assert.equal(wuwei.vendor, false, '五味子不应按金币商店价');
 assert.equal(wuwei.token, true, '五味子应标记为代币商店');
 assert.equal(wuwei.source, 'market', '代币商店材料按行情价估算');
 const yaoguan = basanCalc.materials.find((m) => m.itemId === 'm_m_5_31995');
-assert.equal(yaoguan.vendor, true, '药罐应按金币商店价');
+assert.equal(yaoguan.vendor, false, '药罐走系统固定价，不再是普通商店价');
+assert.equal(yaoguan.fixed, true, '药罐应标记为系统固定价');
+assert.equal(yaoguan.unit, 0.6, '药罐系统价应为 0.6');
 
-// ---- 4. profit：采购链标记商店 ----
-// profit.js 现在优先使用固定价；本节验证商店链，先清掉默认固定价。
-C.Store.state.fixedPrices = {};
+// ---- 3. 系统价拒绝手动修改；非锁定材料仍可手动校准 ----
+assert.equal(C.Store.setPrice(SID, 'bairanxian', 9.99), false, '系统价应拒绝手动修改');
+assert.equal(C.Store.price(SID, 'bairanxian').v > 3, true, '本服行情本身仍高于系统价');
+assert.equal(C.Store.fixedPrice('bairanxian').v, 3, '系统价不变');
+
+C.Store.state.prices[SID] = C.Store.state.prices[SID] || {};
+C.Store.state.prices[SID].dimai = { v: 9.99, t: Date.now() };
+const manual = C.Calc.unitCost('dimai', { serverId: SID, basis: 'market' });
+assert.equal(manual.value, 9.99, '非锁定材料的手动价应生效');
+assert.equal(manual.manual, true);
+delete C.Store.state.prices[SID].dimai;
+
+// ---- 4. profit：系统价采购链标记「固定」 ----
 const point = {
   quotes: D.serverPrices.s_mengjiangnan || {},
   catalog: Object.fromEntries(D.items.map((i) => [i.id, i.base]))
 };
 const ev = P.evaluate('m_m_5_89328', point, 0.05); // 巴山凝神丹
 assert.equal(ev.ok, true, '巴山凝神丹应可完整核算');
-assert.ok(ev.chain.some((row) => row.path === '商店'), '采购链应包含商店价材料');
-assert.equal(ev.path, '商店+购买');
-const vendorChain = ev.chain.filter((row) => row.path === '商店');
-assert.ok(vendorChain.some((row) => row.itemId === 'm_m_5_31995'), '药罐应按金币商店价');
-assert.ok(!vendorChain.some((row) => row.itemId === 'm_m_5_30835'), '五味子为代币商店，不应标成金币商店价');
+assert.ok(ev.chain.some((row) => row.path === '固定'), '采购链应包含系统固定价材料');
+const fixedChain = ev.chain.filter((row) => row.path === '固定');
+assert.ok(fixedChain.some((row) => row.itemId === 'm_m_5_31995'), '药罐应按系统固定价');
+assert.ok(!fixedChain.some((row) => row.itemId === 'm_m_5_30835'), '五味子为代币商店，不应标成固定价');
+assert.equal(ev.path, '购买可落地', '全部材料固定/行情可买时应为购买可落地');
 
-console.log('PASS: vendor materials', vendorList.length, '| core shop-first | manual override | profit chain');
+console.log('PASS: vendor materials', vendorList.length, '| system fixed 40 | token 12 | profit chain');

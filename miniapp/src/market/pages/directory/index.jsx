@@ -6,11 +6,14 @@ import PageHeader from '../../../components/PageHeader';
 import Empty from '../../../components/Empty';
 import { useStore } from '../../../store';
 import { fmt } from '../../../shared/format';
+import { systemPriceOf } from '../../../shared/engine';
 import CATALOG from '../../data/market-catalog.json';
 
 const PAGE_SIZE = 50;
 
 function sourceOf(state, serverId, item) {
+  const sys = systemPriceOf(item.id);
+  if (sys) return { v: sys.v, label: '系统固定', cls: 'quote', locked: true, source: sys.source };
   const user = state.prices && state.prices[serverId] && state.prices[serverId][item.id];
   if (user && Number.isFinite(Number(user.v))) {
     return { v: Number(user.v), label: '已校准', cls: 'user' };
@@ -72,12 +75,15 @@ function Directory() {
 
   function openEditor(item) {
     const current = sourceOf(state, serverId, item);
+    if (current.locked) { Taro.showToast({ title: '系统商店价不可修改', icon: 'none' }); return; }
     setEditing(item);
     setDraft(current.v == null ? '' : String(current.v));
   }
 
   function save() {
     if (!editing) return;
+    const current = sourceOf(state, serverId, editing);
+    if (current.locked) { Taro.showToast({ title: '系统商店价不可修改', icon: 'none' }); setEditing(null); return; }
     if (!actions.setPrice(editing.id, draft)) {
       Taro.showToast({ title: '价格需为非负数字', icon: 'none' });
       return;
@@ -88,6 +94,7 @@ function Directory() {
 
   function clearManual() {
     if (!editing) return;
+    if (sourceOf(state, serverId, editing).locked) { Taro.showToast({ title: '系统商店价不可修改', icon: 'none' }); setEditing(null); return; }
     actions.clearPrice(editing.id);
     Taro.showToast({ title: '已恢复包内价', icon: 'none' });
     setEditing(null);

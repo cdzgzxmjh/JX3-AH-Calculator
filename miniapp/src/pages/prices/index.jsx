@@ -11,7 +11,7 @@ import Toggle from '../../components/Toggle';
 import Empty from '../../components/Empty';
 import DataNote from '../../components/DataNote';
 import { useStore, getState } from '../../store';
-import { DATA, priceOf, statsOf, serverSpreads, skillOf, isMarketFresh } from '../../shared/engine';
+import { DATA, priceOf, statsOf, serverSpreads, skillOf, isMarketFresh, isSystemLocked } from '../../shared/engine';
 import { syncRemotePrices } from '../../shared/remotePrices';
 import { isCloudConfigured } from '../../shared/cloudConfig';
 import { fmt, fmtPct, fmtTime } from '../../shared/format';
@@ -93,19 +93,22 @@ function Prices() {
   }
 
   function savePrice(itemId, val) {
-    if (!actions.setPrice(itemId, val)) Taro.showToast({ title: '价格需为非负数字', icon: 'none' });
+    if (isSystemLocked(itemId)) Taro.showToast({ title: '系统商店价不可修改', icon: 'none' });
+    else if (!actions.setPrice(itemId, val)) Taro.showToast({ title: '价格需为非负数字', icon: 'none' });
     else Taro.showToast({ title: '已保存本服价格', icon: 'none' });
   }
 
   function applyBulk() {
     const res = actions.importPrices(bulk, state.serverId);
-    if (!res.applied && !res.unmatched.length && !res.invalid.length) {
+    const locked = (res.locked || []).length;
+    if (!res.applied && !res.unmatched.length && !res.invalid.length && !locked) {
       Taro.showToast({ title: '没有可导入的内容', icon: 'none' });
       return;
     }
     let msg = '导入 ' + res.applied + ' 项';
     if (res.unmatched.length) msg += '，未匹配 ' + res.unmatched.length + ' 项';
     if (res.invalid.length) msg += '，格式错误 ' + res.invalid.length + ' 行';
+    if (locked) msg += '，系统固定跳过 ' + locked + ' 项';
     Taro.showToast({ title: msg, icon: 'none' });
     if (res.applied) { setBulk(''); setShowBulk(false); }
   }
@@ -114,7 +117,7 @@ function Prices() {
     const lines = ['物品名,本服价格,来源,分类,技艺'];
     items.forEach(function (x) {
       const p = x.p;
-      const source = p.missing ? '缺价' : p.user ? '已校准' : p.market ? '云端' : p.quote ? '本服报价' : '示例';
+      const source = p.missing ? '缺价' : p.locked ? '系统固定' : p.user ? '已校准' : p.market ? '云端' : p.quote ? '本服报价' : '示例';
       lines.push([x.it.name, p.missing ? '' : p.v, source, categoryName(x.it.category), skillOf(x.it.skillId).name].join(','));
     });
     Taro.setClipboardData({ data: lines.join('\n') });
@@ -123,6 +126,7 @@ function Prices() {
 
   function sourceBadge(p) {
     if (p.missing) return { text: '缺价', cls: 'warn' };
+    if (p.locked) return { text: '系统固定', cls: 'info' };
     if (p.user) return { text: '已校准', cls: 'hot' };
     if (p.market) return { text: '云端', cls: 'info' };
     if (p.quote) return { text: '本服报价', cls: 'info' };
@@ -151,6 +155,7 @@ function Prices() {
 
       <StatGrid
         items={[
+          { k: '系统固定', v: stats.locked, u: '项', m: '冻结商店价 · 只读', tone: '' },
           { k: '已校准', v: stats.user, u: '项', m: '手动填入的本服价', tone: '' },
           { k: '本服报价', v: stats.quote, u: '项', m: 'JX3BOX 拍卖/云端' },
           { k: '示例价', v: stats.seed, u: '项', m: '无报价回退', tone: 'v2-warn' },
@@ -182,7 +187,7 @@ function Prices() {
         </View>
       ) : null}
 
-      <Section title='物品价格' sub={items.length + ' 项 · 点价格直接改'}>
+      <Section title='物品价格' sub={items.length + ' 项 · 系统固定项只读'}>
         <View className='v2-rows'>
           {visible.map(function (x) {
             const p = x.p;
@@ -198,7 +203,7 @@ function Prices() {
                   <Text className='v2-row-ds'>{categoryName(x.it.category)} · {skillOf(x.it.skillId).name} · {x.it.kind === 'product' ? '成品' : '材料'}</Text>
                 </View>
                 <View style={{ textAlign: 'right' }}>
-                  <PriceInput value={p.missing ? '' : p.v} onSave={function (v) { savePrice(x.it.id, v); }} />
+                  <PriceInput value={p.missing ? '' : p.v} locked={!!p.locked} title={'系统商店价 ' + p.v + ' 金 · 不可修改'} onSave={function (v) { savePrice(x.it.id, v); }} />
                 </View>
               </View>
             );

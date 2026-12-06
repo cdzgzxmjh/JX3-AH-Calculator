@@ -131,6 +131,11 @@ page {
 .price-line .nm { font-size: 30rpx; line-height: 40rpx; }
 .price-line .ds { font-size: 24rpx; line-height: 32rpx; }
 .price-box { width: 180rpx; height: 80rpx; padding: 0 16rpx; border-radius: 14rpx; font-size: 28rpx; }
+.price-box.price-locked {
+  display: inline-flex; align-items: center; justify-content: center;
+  color: #38bdf8; border: 1rpx dashed rgba(56, 189, 248, .55);
+  background: rgba(56, 189, 248, .08); font-weight: 600;
+}
 .price-state { font-size: 22rpx; margin-top: 4rpx; }
 .picker.picker-sm { font-size: 28rpx; }
 .filter-row .picker { width: 200rpx; }

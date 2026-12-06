@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Input } from '@tarojs/components';
+import { Input, Text } from '@tarojs/components';
 
 export default function PriceInput(props) {
   const [val, setVal] = useState(props.value == null ? '' : String(props.value));
@@ -10,6 +10,14 @@ export default function PriceInput(props) {
 
   function commit() {
     if (props.onSave) props.onSave(val);
+  }
+
+  if (props.locked) {
+    return (
+      <Text className='price-box price-locked' title={props.title || '系统商店价，不可修改'}>
+        {props.value == null || props.value === '' ? '—' : props.value} · 锁
+      </Text>
+    );
   }
 
   return (

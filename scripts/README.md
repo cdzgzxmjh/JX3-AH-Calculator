@@ -149,6 +149,7 @@ node scripts/build-breakthrough-data.mjs --skip-prices
 - 配方/经验/精力：`https://node.jx3box.com/manufactures?type=...&ids=...&client=std`，只保留 `RequireLevel` 1–50 的当前赛季配方；经验恒为精力的 2 倍，脚本按 `CostVigor` 写入。
 - 物品名：`https://node.jx3box.com/api/node/item/{type}_{id}`。
 - 各服价格：`https://next2.jx3box.com/api/auction/`，`铜 / 10000 = 金`。
+- 金币商店价：`https://node.jx3box.com/craft/price?client=std&ids=...`，`Price / 10000 = 金`。40 项金币商店材料的价格核验后冻结在 `scripts/item-access-source.json` 的 `shopPrices`，由 `build-access-data.mjs` 写入 `access-data.js` 的 `p` 与 `lock=1`；该数据不参与定时/人工物价更新，页面只读。
 - 30/35/40/45「晋秩」突破材料：JX3BOX 攻略《【苍生铸世】鱼历小药宴席改动 & 生活技艺升级攻略》<https://www.jx3box.com/bps/109793>；等级门槛与成就库「完成40级突破」交叉核验。
 
 ## 价格清洗

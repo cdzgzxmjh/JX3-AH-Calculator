@@ -10,7 +10,7 @@ import DataNote from '../../components/DataNote';
 import Empty from '../../components/Empty';
 import ItemPicker from '../../components/ItemPicker';
 import { useStore } from '../../store';
-import { DATA, findItem, findRecipe, calcRecipe, priceOf, skillOf, tierOf } from '../../shared/engine';
+import { DATA, findItem, findRecipe, calcRecipe, priceOf, skillOf, tierOf, isSystemLocked } from '../../shared/engine';
 import { fmt, fmtInt, fmtSigned, fmtPct, fmtWan } from '../../shared/format';
 
 function makeDraft(state, skillId, recipe) {
@@ -68,7 +68,9 @@ function Recipe() {
   }
 
   function savePrice(itemId, val) {
-    if (!actions.setPrice(itemId, val)) {
+    if (isSystemLocked(itemId)) {
+      Taro.showToast({ title: '系统商店价不可修改', icon: 'none' });
+    } else if (!actions.setPrice(itemId, val)) {
       Taro.showToast({ title: '价格需为非负数字', icon: 'none' });
     } else {
       Taro.showToast({ title: '已更新价格', icon: 'none' });
@@ -446,7 +448,7 @@ function Recipe() {
                   </Text>
                 </View>
                 <View style={{ textAlign: 'right' }}>
-                  <PriceInput value={o.missing ? '' : o.unit} onSave={function (v) { savePrice(o.itemId, v); }} />
+                  <PriceInput value={o.missing ? '' : o.unit} locked={!!priceOf(state, o.itemId, state.serverId).locked} title={'系统商店价 ' + o.unit + ' 金 · 不可修改'} onSave={function (v) { savePrice(o.itemId, v); }} />
                   <Text className='v2-row-u'>小计 {fmt(o.sub, 2)} 金</Text>
                 </View>
               </View>
@@ -471,7 +473,7 @@ function Recipe() {
                     <Text className='v2-row-ds'>数量 {m.qty} · 计入 {fmt(m.unit, 2)} 金</Text>
                   </View>
                   <View style={{ textAlign: 'right' }}>
-                    <PriceInput value={p.missing ? '' : p.v} onSave={function (v) { savePrice(m.itemId, v); }} />
+                    <PriceInput value={p.missing ? '' : p.v} locked={!!p.locked} title={'系统商店价 ' + p.v + ' 金 · 不可修改'} onSave={function (v) { savePrice(m.itemId, v); }} />
                     <Text className='v2-row-u'>小计 {fmt(m.sub, 2)} 金</Text>
                   </View>
                 </View>

@@ -1,0 +1,289 @@
+{
+  "meta": {
+    "verifiedAt": "2026-12-06",
+    "source": "https://node.jx3box.com/craft/price?client=std",
+    "currency": "gold"
+  },
+  "items": {
+    "bairanxian": {
+      "v": 3,
+      "name": "百染线",
+      "shopName": "百染线",
+      "gameKey": "5_10175",
+      "source": "主城针线商"
+    },
+    "m_m_5_10029": {
+      "v": 6,
+      "name": "素银钥匙模",
+      "shopName": "素银钥匙模",
+      "gameKey": "5_10029",
+      "source": "主城炭火商"
+    },
+    "m_m_5_10172": {
+      "v": 30,
+      "name": "旦火油",
+      "shopName": "旦火油",
+      "gameKey": "5_10172",
+      "source": "主城炭火商"
+    },
+    "m_m_5_10173": {
+      "v": 30,
+      "name": "百股线",
+      "shopName": "百股线",
+      "gameKey": "5_10173",
+      "source": "主城针线商"
+    },
+    "m_m_5_10176": {
+      "v": 3,
+      "name": "炼火石",
+      "shopName": "炼火石",
+      "gameKey": "5_10176",
+      "source": "主城炭火商"
+    },
+    "m_m_5_1831": {
+      "v": 12,
+      "name": "西市腔",
+      "shopName": "西市腔",
+      "gameKey": "5_1831",
+      "source": "主城商店"
+    },
+    "m_m_5_31967": {
+      "v": 0.6,
+      "name": "新鲜冬瓜",
+      "shopName": "冬瓜",
+      "gameKey": "5_31967",
+      "source": "主城商店"
+    },
+    "m_m_5_31968": {
+      "v": 0.6,
+      "name": "菌菇",
+      "shopName": "蘑菇",
+      "gameKey": "5_31968",
+      "source": "主城商店"
+    },
+    "m_m_5_31969": {
+      "v": 0.6,
+      "name": "老姜",
+      "shopName": "姜",
+      "gameKey": "5_31969",
+      "source": "主城商店"
+    },
+    "m_m_5_31973": {
+      "v": 0.6,
+      "name": "精制面粉",
+      "shopName": "面粉",
+      "gameKey": "5_31973",
+      "source": "主城商店"
+    },
+    "m_m_5_31974": {
+      "v": 0.6,
+      "name": "料酒",
+      "shopName": "料酒",
+      "gameKey": "5_31974",
+      "source": "主城商店"
+    },
+    "m_m_5_31976": {
+      "v": 0.6,
+      "name": "调料",
+      "shopName": "油盐酱醋",
+      "gameKey": "5_31976",
+      "source": "主城商店"
+    },
+    "m_m_5_31984": {
+      "v": 0.6,
+      "name": "老豆腐",
+      "shopName": "豆腐",
+      "gameKey": "5_31984",
+      "source": "主城商店"
+    },
+    "m_m_5_31991": {
+      "v": 0.6,
+      "name": "火墨",
+      "shopName": "火墨",
+      "gameKey": "5_31991",
+      "source": "主城炭火商"
+    },
+    "m_m_5_31992": {
+      "v": 0.6,
+      "name": "木炭",
+      "shopName": "木炭",
+      "gameKey": "5_31992",
+      "source": "主城炭火商"
+    },
+    "m_m_5_31993": {
+      "v": 0.6,
+      "name": "煤炭",
+      "shopName": "煤炭",
+      "gameKey": "5_31993",
+      "source": "主城炭火商"
+    },
+    "m_m_5_31995": {
+      "v": 0.6,
+      "name": "药罐",
+      "shopName": "药罐",
+      "gameKey": "5_31995",
+      "source": "主城医术材料商"
+    },
+    "m_m_5_31996": {
+      "v": 0.6,
+      "name": "药囊",
+      "shopName": "药囊",
+      "gameKey": "5_31996",
+      "source": "主城医术材料商"
+    },
+    "m_m_5_32000": {
+      "v": 0.6,
+      "name": "棉线",
+      "shopName": "粗线",
+      "gameKey": "5_32000",
+      "source": "主城针线商"
+    },
+    "m_m_5_32001": {
+      "v": 0.6,
+      "name": "纺丝",
+      "shopName": "细线",
+      "gameKey": "5_32001",
+      "source": "主城针线商"
+    },
+    "m_m_5_32003": {
+      "v": 0.6,
+      "name": "百花线",
+      "shopName": "百花线",
+      "gameKey": "5_32003",
+      "source": "主城针线商"
+    },
+    "m_m_5_32004": {
+      "v": 0.6,
+      "name": "石灰",
+      "shopName": "石灰",
+      "gameKey": "5_32004",
+      "source": "主城针线商"
+    },
+    "m_m_5_35701": {
+      "v": 0.6,
+      "name": "石材",
+      "shopName": "石材",
+      "gameKey": "5_35701",
+      "source": "主城商店"
+    },
+    "m_m_5_35702": {
+      "v": 0.6,
+      "name": "黏土",
+      "shopName": "黏土",
+      "gameKey": "5_35702",
+      "source": "主城商店"
+    },
+    "m_m_5_35703": {
+      "v": 0.6,
+      "name": "绳索",
+      "shopName": "绳索",
+      "gameKey": "5_35703",
+      "source": "主城商店"
+    },
+    "m_m_5_35704": {
+      "v": 0.6,
+      "name": "油布",
+      "shopName": "油布",
+      "gameKey": "5_35704",
+      "source": "主城商店"
+    },
+    "m_m_5_35705": {
+      "v": 0.6,
+      "name": "楔子",
+      "shopName": "钉子",
+      "gameKey": "5_35705",
+      "source": "主城商店"
+    },
+    "m_m_5_35708": {
+      "v": 6,
+      "name": "皮革",
+      "shopName": "皮革",
+      "gameKey": "5_35708",
+      "source": "主城商店"
+    },
+    "m_m_5_35718": {
+      "v": 15,
+      "name": "麻絮",
+      "shopName": "麻絮",
+      "gameKey": "5_35718",
+      "source": "主城商店"
+    },
+    "m_m_5_6249": {
+      "v": 0.18,
+      "name": "青铜钥匙模",
+      "shopName": "青铜钥匙模",
+      "gameKey": "5_6249",
+      "source": "主城商店"
+    },
+    "m_m_5_6646": {
+      "v": 0.6,
+      "name": "药料",
+      "shopName": "药料",
+      "gameKey": "5_6646",
+      "source": "主城商店"
+    },
+    "m_m_5_6648": {
+      "v": 1.2,
+      "name": "药用黄丹",
+      "shopName": "药用黄丹",
+      "gameKey": "5_6648",
+      "source": "主城商店"
+    },
+    "m_m_5_89165": {
+      "v": 10,
+      "name": "绢带",
+      "shopName": "绢带",
+      "gameKey": "5_89165",
+      "source": "主城针线商"
+    },
+    "m_m_5_89166": {
+      "v": 20,
+      "name": "黄蜡",
+      "shopName": "黄蜡",
+      "gameKey": "5_89166",
+      "source": "主城针线商"
+    },
+    "m_m_5_89167": {
+      "v": 10,
+      "name": "竹沥",
+      "shopName": "竹沥",
+      "gameKey": "5_89167",
+      "source": "主城商店"
+    },
+    "m_m_5_89168": {
+      "v": 20,
+      "name": "药曲",
+      "shopName": "药曲",
+      "gameKey": "5_89168",
+      "source": "主城商店"
+    },
+    "m_m_5_89169": {
+      "v": 10,
+      "name": "松脂",
+      "shopName": "松脂",
+      "gameKey": "5_89169",
+      "source": "主城商店"
+    },
+    "m_m_5_89170": {
+      "v": 20,
+      "name": "熟矾",
+      "shopName": "熟矾",
+      "gameKey": "5_89170",
+      "source": "主城炭火商"
+    },
+    "m_m_5_89171": {
+      "v": 10,
+      "name": "藤椒",
+      "shopName": "藤椒",
+      "gameKey": "5_89171",
+      "source": "主城商店"
+    },
+    "m_m_5_89172": {
+      "v": 20,
+      "name": "酥油",
+      "shopName": "酥油",
+      "gameKey": "5_89172",
+      "source": "主城商店"
+    }
+  }
+}
