@@ -261,10 +261,14 @@
   function marketTimeText(ts) {
     return ts ? U.fmtTime(ts) : '—';
   }
+  // 本地预览也读取线上行情：价格机器人只更新 main，本地 data.js 只是工作区快照。
+  // 生产 Pages 返回 Access-Control-Allow-Origin: *，可直接跨域读取。
+  var REMOTE_DATA_BASE = 'https://cherishxie.github.io/JX3-AH-Calculator/';
   function dataRoot(path) {
-    // 预览版读生产根的数据：价格机器人只更新 main，dev 自己那份 data.js
+    // dev 预览与本地预览都读生产根：价格机器人只更新 main，dev 自己那份 data.js
     // 只在 dev 部署时重建，读自己的会一直停在构建时间。
     // 目录版本不一致的问题由 mergePriceData 在 dev 上容忍（只合并价格）。
+    if (isLocalPreview()) return REMOTE_DATA_BASE + path;
     return (isDevDeployment() ? '../' : './') + path;
   }
 
@@ -439,11 +443,6 @@
   }
 
   function checkForDataUpdate(force) {
-    // 本地预览直接使用工作区 data.js，不请求远端 version.json。
-    if (isLocalPreview()) {
-      if (force) toast('本地预览使用工作区数据，不检查远端行情', 'info');
-      return;
-    }
     if (dataSyncBusy) {
       if (force) toast('正在检查行情，请稍候', 'info');
       return;
