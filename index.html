@@ -439,21 +439,27 @@ html.light .boot-loader__retry:hover { background: #f1f5f9; }
     var dataBase = codeBase;
     window.__ASSET_CDN = codeBase;
     window.__ASSET_VERSION = ver;
+    // 本地预览（localhost / 127.0.0.1 / file://）必须读当前工作区文件，
+    // 不能走 jsDelivr 的远端分支，否则会看到旧版本页面。
+    var isLocalPreview = location.protocol === 'file:' ||
+      /^(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])$/.test(location.hostname);
     ['styles.css', 'pwa.css', 'install.css'].forEach(function (file) {
       var link = document.createElement('link');
       link.rel = 'stylesheet';
-      link.href = codeBase + file + '?v=' + ver;
+      link.href = isLocalPreview ? 'assets/' + file + '?v=' + Date.now() : codeBase + file + '?v=' + ver;
       link.onerror = function () {
         link.onerror = null;
         link.href = 'assets/' + file;
       };
       document.head.appendChild(link);
     });
-    var useCDN = true;
+    var useCDN = !isLocalPreview;
     function loadFile(file, local, done) {
       var script = document.createElement('script');
       script.async = false;
-      script.src = local ? 'assets/' + file : (file === 'data.js' ? dataBase : codeBase) + file + '?v=' + (file === 'data.js' ? Date.now() : ver);
+      script.src = local
+        ? 'assets/' + file + '?v=' + Date.now()
+        : (file === 'data.js' ? dataBase : codeBase) + file + '?v=' + (file === 'data.js' ? Date.now() : ver);
       script.onload = function () { script.remove(); done(); };
       script.onerror = function () {
         script.remove();
