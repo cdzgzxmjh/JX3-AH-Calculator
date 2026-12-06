@@ -1,14 +1,19 @@
 {
   "channel": "minitool",
-  "version": "2026-12-06",
+  "version": "2026-12-06.1",
   "date": "2026-12-06",
-  "title": "系统商店价冻结：40 项材料只读",
+  "title": "物价历史迁移到独立 history_tool 服务",
   "notes": [
-    "金币商店材料价格改用 JX3BOX /craft/price 核验后的系统固定价，覆盖 40 项",
-    "系统固定价不可手动修改、清除、导入或恢复；定时行情更新也不会覆盖",
-    "行情、固定物价、配方与材料页对系统固定项改为只读展示"
+    "历史/走势采集从主项目迁移到独立 Java 服务 history_tool，保留 31 天、查询最近 30 天",
+    "主站通过 assets/history-config.js 或 ?history=http://IP:PORT/ 对接，走势范围恢复近 30 日",
+    "主项目不再写 data/price-history、data/price-trends；离线小工具构建可选从服务拉取最近 7 天"
   ],
   "history": [
+    {
+      "version": "2026-12-06.1",
+      "date": "2026-12-06",
+      "title": "物价历史迁移到独立 history_tool 服务"
+    },
     {
       "version": "2026-12-06",
       "date": "2026-12-06",
