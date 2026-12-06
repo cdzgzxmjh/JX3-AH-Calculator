@@ -180,6 +180,12 @@
   function isDevDeployment() {
     try { return /\/dev(?:\/|$)/.test(location.pathname); } catch (err) { return false; }
   }
+  function isLocalPreview() {
+    try {
+      return location.protocol === 'file:' ||
+        /^(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])$/.test(location.hostname);
+    } catch (err) { return false; }
+  }
 
   function checkForUpdates() {
     if (ui.updateChecking) return;
@@ -433,6 +439,11 @@
   }
 
   function checkForDataUpdate(force) {
+    // 本地预览直接使用工作区 data.js，不请求远端 version.json。
+    if (isLocalPreview()) {
+      if (force) toast('本地预览使用工作区数据，不检查远端行情', 'info');
+      return;
+    }
     if (dataSyncBusy) {
       if (force) toast('正在检查行情，请稍候', 'info');
       return;
