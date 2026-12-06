@@ -10,4 +10,5 @@
 - 新增或修改突破模型后，执行 `node scripts/sync-breakthrough-model.mjs` 和 `node scripts/test-breakthrough.cjs`。发布流程检查 `node scripts/test-changelog.mjs`，构建小工具和静态站点。
 - 推送后检查 `Deploy dev preview` 的运行结果和 dev 在线地址的 `version.json` / `updates.json`；只有确认部署成功后，才能告知用户已上线。`main` 生产部署只在用户确认发布后检查。失败时继续处理或如实说明阻碍。
 - GitHub Pages 只有一个站点：`Deploy site and minitool` 与 `Deploy dev preview` 都同时构建 main 根站点和 `/dev/` 预览，互不覆盖。生产发布仍需用户明确同意后再执行 `BRANCH=main ./scripts/sync.sh`。
+- 物价历史/走势由独立 Java 服务 `history_tool/` 采集和提供；主站通过 `assets/history-config.js` 指向其 IP:端口。`update-jx3-prices.mjs` 只更新当前行情，不再写 `data/price-history` / `data/price-trends`。修改 history_tool 后运行 `cd history_tool && ./build.sh`；主站与小工具构建不要依赖旧本地历史。
 - GitHub Action 只能处理已推送的提交；本地提交推送由当前协作任务执行，不启用监视文件即提交的后台任务。

@@ -214,17 +214,27 @@ node scripts/update-jx3-prices.mjs --dry-run   # 预览
 
 支持 cron 定时执行；用法、样本阈值和注意事项见 [scripts/README.md](scripts/README.md)。
 
-每次价格变化还会写入 `data/price-history/` 的按日 JSON（当天完整基线 + 后续增量），可回溯各服各时间点报价。查询和导出：
+物价历史已外包给独立 Java 服务 [`history_tool/`](history_tool/README.md)：它每 30 分钟从 JX3BOX 拍卖接口采集 17 个区服，本地保留 31 天，并通过 HTTP 提供最近 30 天的历史/走势数据。主项目不再写 `data/price-history/`、`data/price-trends/`。
+
+启动 history_tool（需要 JDK 17+）：
 
 ```bash
-node scripts/price-history.mjs list
-node scripts/price-history.mjs as-of 2026-11-20T12:00 --server 梦江南
-node scripts/price-history.mjs export --server 梦江南 --from 2026-11-20 --effective --out /tmp/mj.csv
+cd history_tool
+./build.sh
+node ../scripts/export-history-tool-config.mjs --port 18080   # 首次/目录变化后
+./run.sh
 ```
 
-`--effective` 会用当日基准价补齐本服无报价物品，并标注“本服报价 / 基准价”，方便按历史物价重算产出物收益。结构与字段见 [data/price-history/README.md](data/price-history/README.md)。
+主项目填写服务地址（或用 `?history=http://IP:PORT/` 访问一次）：
 
-网页走势页不直接读原始日文件：行情更新会同步生成最近 7 天的 `data/price-trends/` 增量数据，但浏览器默认只加载当天、只持久缓存 1 天；选择其他日期范围时再按日期单独拉取。展开「节点原始数据」或导出原始 CSV 时才回查 `price-history/`。体积对比和 7 天限制见 [data/price-trends/README.md](data/price-trends/README.md)。
+```js
+// assets/history-config.js
+window.JX3_HISTORY_BASE = 'http://<服务器IP>:18080/';
+```
+
+网页走势页通过该地址读取 `price-history/` 与 `price-trends/`；本地保留的 `data/price-history/`、`data/price-trends/` 仅作为开发回退。离线小工具在构建时可用 `JX3_HISTORY_BASE=http://IP:PORT ./scripts/build-minitool.sh` 从 history_tool 拉取最近 7 天历史。
+
+> 主站是 HTTPS 时，history_tool 也必须通过 HTTPS 反向代理暴露，否则浏览器会拦截混合内容；本地 `localhost` 或内网 HTTP 主站可直接使用 HTTP。
 
 ### 小红书小工具离线包
 
@@ -244,8 +254,10 @@ assets/styles.css          设计令牌 + 布局 + 组件 + 响应式
 assets/data.js             苍生铸世 50 级种子数据（技能/物品/配方/服务器/来源）
 scripts/update-jx3-prices.mjs  JX3BOX 自动更新价格并重打 minitool zip
 scripts/price-history.mjs  查询/导出各服历史物价
-data/price-history/        按日保存的物价历史 JSON（base + 变化增量）
-data/price-trends/         最近 7 天预计算走势（浏览器按区服/日期增量加载）
+history_tool/              独立 Java 历史采集/查询服务（保留 31 天，API 30 天）
+assets/history-config.js   指向 history_tool 的 IP:端口
+data/price-history/        旧版本地历史（开发回退；主站已改用 history_tool）
+data/price-trends/         旧版本地预计算走势（开发回退）
 scripts/build-breakthrough-data.mjs  生成突破升级数据（配方/经验/精力/突破材料/各服价），并同步 Web / 小程序 / 小工具
 .github/workflows/          每日自动更新工作流（可选）
 assets/core.js             状态、localStorage、价格种子、成本递归、路由

@@ -4297,9 +4297,8 @@
     return now.toISOString().slice(0, 10);
   }
   function serverRange(p) {
-    // 走势历史只保留最近 7 个自然日，30 日选项已移除；旧链接里的 30d 也会
-    // 被夹到 7 日，避免请求不存在的数据。
-    const days = p.srange === '30d' ? 7 : Math.min(7, ({ today: 1, '3d': 3, '7d': 7 })[p.srange] || 1);
+    // history_tool 保留 31 天、接口提供 30 天；这里最多取 30 天。
+    const days = Math.min(30, ({ today: 1, '3d': 3, '7d': 7, '30d': 30 })[p.srange] || 1);
     const latest = serverLatestDate();
     const base = Date.parse(latest + 'T12:00:00+08:00');
     const start = new Date(base - (days - 1) * 86400000 + 8 * 3600000).toISOString().slice(0, 10);
@@ -4320,18 +4319,18 @@
 
   /* ------------------------------------------------------------------ */
   /* 走势筛选栏（物价走势 / 区服趋势 共用）                              */
-  /* 日期用「今日 / 近 3 日 / 近 7 日」，物品筛选统一为类型 + 技艺 + 指定产物。 */
+  /* 日期用「今日 / 近 3 日 / 近 7 日 / 近 30 日」，物品筛选统一为类型 + 技艺 + 指定产物。 */
   /* ------------------------------------------------------------------ */
-  const RANGE_PRESETS = [['today', '今日'], ['3d', '近 3 日'], ['7d', '近 7 日']];
+  const RANGE_PRESETS = [['today', '今日'], ['3d', '近 3 日'], ['7d', '近 7 日'], ['30d', '近 30 日']];
   function rangePresetDays(p) {
-    const days = ({ today: 1, '3d': 3, '7d': 7, '30d': 7 })[p && p.srange];
+    const days = ({ today: 1, '3d': 3, '7d': 7, '30d': 30 })[p && p.srange];
     return days || 0;
   }
   function rangeSegHtml(p) {
-    const active = p.srange === '3d' ? '3d' : (p.srange === '7d' || p.srange === '30d') ? '7d' : 'today';
+    const active = RANGE_PRESETS.some(function (it) { return it[0] === p.srange; }) ? p.srange : 'today';
     return '<div class="seg seg-sm server-range">' + RANGE_PRESETS.map(function (it) {
       return '<button class="' + (active === it[0] ? 'active' : '') + '" data-filter="srange" data-value="' + it[0] + '">' + it[1] + '</button>';
-    }).join('') + '</div><span class="server-range-note">最多保留 7 天</span>';
+    }).join('') + '</div><span class="server-range-note">最多保留 30 天</span>';
   }
   const TYPE_PRESETS = [['all', '全部类型'], ['material', '材料'], ['product', '产出物']];
   function typeSegHtml(value, param) {

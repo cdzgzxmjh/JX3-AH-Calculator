@@ -20,8 +20,7 @@ import vm from 'node:vm';
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
-import { recordPriceSnapshot, shanghaiTimestamp } from './lib/price-history.mjs';
-import { buildPriceTrends } from './lib/price-trends.mjs';
+import { shanghaiTimestamp } from './lib/price-history.mjs';
 
 const require = createRequire(import.meta.url);
 const { buildMiniappCatalog, serializeMiniappCatalog, buildMarketCatalog, serializeMarketCatalog } = require('./lib/miniapp-catalog.cjs');
@@ -282,39 +281,8 @@ async function main() {
     ? `已写入 assets/data.js + 小程序核心目录 ${written.miniCore.items.length} 项 + 行情目录 ${written.marketCore.items.length} 项（Web-only，跳过小工具，${priceStamp}）`
     : `已写入 assets/data.js、小程序核心目录 ${written.miniCore.items.length} 项、行情目录 ${written.marketCore.items.length} 项、minitool/assets/data.js（${priceStamp}）`);
 
-  try {
-    const history = recordPriceSnapshot({
-      root: ROOT,
-      data,
-      at: priceStamp,
-      requestedServerIds: servers.map((server) => server.id),
-      serverCoverage,
-      source: 'update',
-      force: true,
-    });
-    if (history.created) {
-      console.log(`已建立当日物价历史 ${path.relative(ROOT, history.file)}（${priceStamp}）`);
-    } else if (history.appended) {
-      console.log(`已追加物价历史 ${path.relative(ROOT, history.file)}（${history.changed} 项变化）`);
-    } else {
-      console.log('物价历史已是最新，未追加快照。');
-    }
-  } catch (err) {
-    console.error(`[error] 写入物价历史失败：${err.stack || err.message}`);
-    process.exitCode = 1;
-  }
-
-  // 每次行情更新同步把最近 7 天的走势数据预计算好，浏览器只拉增量。
-  try {
-    const trends = buildPriceTrends(ROOT);
-    console.log(
-      `已同步物价走势 ${trends.report.days} 天 / ${trends.report.points} 个节点` +
-      `（区服趋势 ${Math.round(trends.report.dayBytes / 1024)} KB · 单服走势日均 ${Math.round(trends.report.serverAverageBytes / 1024 * 10) / 10} KB）`
-    );
-  } catch (err) {
-    console.error(`[error] 生成物价走势数据失败：${err.stack || err.message}`);
-    process.exitCode = 1;
-  }
+  // 历史采集已外包给 history_tool；本脚本只负责当前行情与目录。
+  console.log('物价历史/走势由 history_tool 独立采集，本次不写 data/price-history 或 data/price-trends');
 
   if (!WEB_ONLY) {
     // 小工具离线包只带最近 7 天历史；行情更新后同步重建，避免离线路价过期。

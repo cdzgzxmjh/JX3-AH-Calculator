@@ -6,6 +6,9 @@
 _site/
 node_modules/
 dist/
+# history_tool 提交一份可直接运行的 fat jar（Linux 服务器无需 Maven）
+!history_tool/dist/
+!history_tool/dist/history-tool.jar
 
 # local-only checkout of the GitHub scaffold (do not commit as a submodule)
 JX3-AH-Calculator/

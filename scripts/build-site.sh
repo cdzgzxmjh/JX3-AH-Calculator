@@ -18,6 +18,7 @@ SHELL_FILES=(
   assets/styles.css
   assets/pwa.css
   assets/install.css
+  assets/history-config.js
   assets/core.js
   assets/breakthrough.js
   assets/breakthrough-model.js
@@ -68,7 +69,7 @@ cp -R assets _site/assets
 # 首屏合并：12 个 <script> -> 2 个，3 个样式表 -> 1 个。
 # 每个脚本都是自执行函数且没有顶层声明，按原顺序拼接即可保持作用域和执行顺序；
 # data.js 保持独立，因为价格机器人只更新它，且 SW 单独做网络优先缓存。
-BUNDLE_SCRIPTS="core stones charts access-data profit landability trends deep app pwa install"
+BUNDLE_SCRIPTS="history-config core stones charts access-data profit landability trends deep app pwa install"
 : > _site/assets/app.bundle.js
 for name in $BUNDLE_SCRIPTS; do
   cat "assets/$name.js" >> _site/assets/app.bundle.js

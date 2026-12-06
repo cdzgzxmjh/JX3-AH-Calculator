@@ -7,7 +7,7 @@
        price-trends/servers/<id>/YYYY-MM-DD.json  物价走势（有效价增量）
    - 浏览器按「区服 + 日期」把已加载的数据存入 IndexedDB（不可用时退化为内存），
      行情更新后只补新增/变化的日期，未变化的历史不再重新下载，也不会清空重载。
-   - 浏览器最多保留最近 7 个自然日；原始 price-history/ 只在导出/查看节点原始
+   - 浏览器最多保留最近 30 个自然日；原始 price-history/ 只在导出/查看节点原始
      数据时按需拉取。
    - 原始数据回放函数 buildPoints 仍保留，供价格历史 CLI、测试和按需回查使用。
    该文件只服务 Web 版；小红书离线小工具不加载它。
@@ -16,7 +16,7 @@
   'use strict';
 
   const DATA = window.JX3Data || {};
-  const MAX_DAYS = 7;
+  const MAX_DAYS = 30;
   const CACHE_DAYS = 1;
   const DB_NAME = 'jx3-price-trends';
   const DB_STORE = 'segments';
@@ -193,6 +193,11 @@
   }
   function baseUrl() {
     try {
+      // history_tool 优先；未配置时才用同源/本地回退。
+      if (window.JX3_HISTORY_BASE) {
+        var base = String(window.JX3_HISTORY_BASE);
+        return base.charAt(base.length - 1) === '/' ? base : base + '/';
+      }
       if (isLocalPreview()) return window.__JX3_REMOTE_BASE || REMOTE_DATA_BASE;
       return document.baseURI || location.href;
     } catch (err) { return 'https://localhost/'; }

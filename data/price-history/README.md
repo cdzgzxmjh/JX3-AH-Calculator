@@ -1,4 +1,6 @@
-# 物价历史 JSON
+# 物价历史 JSON（旧版本地回退）
+
+> 主站历史采集已外包给 [`history_tool/`](../../history_tool/README.md)。本目录只保留旧数据/开发回退；`update-jx3-prices.mjs` 不再写入这里。主站通过 `assets/history-config.js` 指向 history_tool 的 IP:端口。
 
 这里保存每次 JX3BOX 价格更新产生的各服报价，用于回溯“某个区服在某个时间点的物价”，以及后续对产出物做二次分析。
 
