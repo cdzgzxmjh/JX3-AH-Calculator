@@ -437,12 +437,12 @@ html.light .boot-loader__retry:hover { background: #f1f5f9; }
     if (ver.indexOf('__CDN_') === 0) ver = 'dev';
     var codeBase = 'https://cdn.jsdelivr.net/gh/cherishXie/JX3-AH-Calculator@' + ver + '/assets/';
     var dataBase = codeBase;
-    window.__ASSET_CDN = codeBase;
-    window.__ASSET_VERSION = ver;
     // 本地预览（localhost / 127.0.0.1 / file://）必须读当前工作区文件，
-    // 不能走 jsDelivr 的远端分支，否则会看到旧版本页面。
+    // 不能走 jsDelivr 的远端分支，否则动态加载的 breakthrough-model/audit 仍是旧代码。
     var isLocalPreview = location.protocol === 'file:' ||
       /^(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])$/.test(location.hostname);
+    window.__ASSET_CDN = isLocalPreview ? '' : codeBase;
+    window.__ASSET_VERSION = ver;
     window.__JX3_LOCAL_PREVIEW = isLocalPreview;
     window.__JX3_REMOTE_BASE = 'https://cherishxie.github.io/JX3-AH-Calculator/';
     ['styles.css', 'pwa.css', 'install.css'].forEach(function (file) {

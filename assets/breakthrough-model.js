@@ -67,6 +67,7 @@ function createBreakthrough(BT, catalog, getState) {
   // 用户价格：固定价（用户明确「固定」）> 手动校准价 > 本服脚本报价 > 突破快照。
   // 与核心 Store.priceForCalc 口径一致，避免同一物品在突破页与行情页取价不同。
   // 固定价表存 {v,source,updatedAt}，手动价存 {v,t}；兼容直接存数字的旧状态。
+  const MANUAL_TTL_MS = 2 * 60 * 60 * 1000;
   function priceValue(raw) {
     if (raw == null) return 0;
     const v = Number(typeof raw === 'object' ? raw.v : raw);
@@ -81,8 +82,14 @@ function createBreakthrough(BT, catalog, getState) {
     if (fixedV > 0) return { v: fixedV, src: 'fixed', fixed: true, at: Number(fixed.updatedAt) || null };
     const bucket = state.prices && state.prices[serverId];
     const manual = bucket && bucket[itemId];
-    const manualV = priceValue(manual);
-    if (manualV > 0) return { v: manualV, src: 'manual', fixed: false, at: Number(manual.t) || null };
+    // 手动价允许 0，但只保留 2 小时；过期后回退到目录/突破快照。
+    const manualAt = Number(manual && manual.t) || 0;
+    if (manual != null && manualAt > 0 && (Date.now() - manualAt) <= MANUAL_TTL_MS) {
+      const manualV = Number(typeof manual === 'object' ? manual.v : manual);
+      if (Number.isFinite(manualV) && manualV >= 0) {
+        return { v: manualV, src: 'manual', fixed: false, at: manualAt };
+      }
+    }
     return null;
   }
   // 目录 id 形如 m_x_5_71283，末段就是 JX3BOX 道具 key；与突破道具 k 相同即可确认是同一物品。
@@ -91,12 +98,32 @@ function createBreakthrough(BT, catalog, getState) {
     const m = item && String(item.id || '').match(/^m_[a-z]+_(.+)$/);
     return m ? m[1] : '';
   }
-  function priceOfIndex(idx, serverId) {
-    serverId = serverId || getState().serverId;
+  function catalogItemOfIndex(idx) {
     const item = itemOf(idx);
     const namesakes = byName[item.n] || [];
     const legacy = namesakes.length === 1 && !catalogKeyOf(namesakes[0]) && QUOTE_KEYS[item.n] === item.k;
-    const canon = byKey[item.k] || (legacy ? namesakes[0] : null);
+    return byKey[item.k] || (legacy ? namesakes[0] : null);
+  }
+  function catalogItemKey(id) {
+    const it = byId[id];
+    if (!it) return String(id);
+    return it.gameKey || catalogKeyOf(it) || it.id;
+  }
+  function excludedSet() {
+    const state = getState && getState();
+    const list = state && state.breakthroughExcluded;
+    return new Set(Array.isArray(list) ? list : []);
+  }
+  function craftRecipeExcluded(r, ex) {
+    return (r.o || []).some(function (o) { return ex.has(itemOf(o[0]).k); });
+  }
+  function gatherRecipeExcluded(r, ex) {
+    return (r.outputs || []).some(function (o) { return ex.has(catalogItemKey(o.item)); });
+  }
+  function priceOfIndex(idx, serverId) {
+    serverId = serverId || getState().serverId;
+    const item = itemOf(idx);
+    const canon = catalogItemOfIndex(idx);
     const user = canon && userPriceOfItem(canon.id, serverId);
     if (user) return user;
     const primary = catalog.serverPrices && catalog.serverPrices[serverId];
@@ -219,7 +246,7 @@ function createBreakthrough(BT, catalog, getState) {
       const qty = min > 0 && max > min ? (min + max) / 2 : num(o.qty);
       const expectedQty = qty * chance;
       const missing = p.v == null && expectedQty > 0;
-      return { name: byId[o.item] ? byId[o.item].name : o.item, qty: qty, chance: chance, unit: p.v, src: p.src, missing: missing, sub: missing ? null : (p.v || 0) * expectedQty * (1 - taxRate) };
+      return { key: catalogItemKey(o.item), id: o.item, name: byId[o.item] ? byId[o.item].name : o.item, qty: qty, chance: chance, unit: p.v, src: p.src, missing: missing, sub: missing ? null : (p.v || 0) * expectedQty * (1 - taxRate) };
     });
   }
   function aggregate(rows, gates) {
@@ -263,7 +290,8 @@ function createBreakthrough(BT, catalog, getState) {
     const expKind = gather ? 'gather' : 'craft';
     // 档位表示金/精力的数值区间，不表示产量；所有策略统一用产量中点。
     const table = costTable(serverId, basis, 'mid');
-    const pool = gather ? (catalog.recipes || []).filter(function (r) { return r.kind === 'gather' && r.skillId === skillId; }) : recipes.filter(function (r) { return r.s === skillId; }).sort(function (a, b) { return a.l - b.l || String(a.n).localeCompare(String(b.n), 'zh-CN'); });
+    const exclusions = excludedSet();
+    const pool = gather ? (catalog.recipes || []).filter(function (r) { return r.kind === 'gather' && r.skillId === skillId && !gatherRecipeExcluded(r, exclusions); }) : recipes.filter(function (r) { return r.s === skillId && !craftRecipeExcluded(r, exclusions); }).sort(function (a, b) { return a.l - b.l || String(a.n).localeCompare(String(b.n), 'zh-CN'); });
     const gatherEcon = function (r) {
       const outs = gatherOutputs(r, serverId), missing = !outs.length || outs.some(function (o) { return o.missing; });
       const value = missing ? null : outs.reduce(function (s, o) { return s + o.sub; }, 0);
@@ -279,7 +307,7 @@ function createBreakthrough(BT, catalog, getState) {
     if (gather) {
       (GATHER_EXTRAS[skillId] || []).forEach(function (pt) {
         const node = synthGatherNode(pt.name, pt.energy, pt.level || 1, skillId);
-        candidates.push({ r: node, e: gatherEcon(node) });
+        if (!gatherRecipeExcluded(node, exclusions)) candidates.push({ r: node, e: gatherEcon(node) });
       });
     }
     const levels = experienceRows(expKind).map(function (xp) {
@@ -299,7 +327,7 @@ function createBreakthrough(BT, catalog, getState) {
         // 目录里没有这个采集点：按实测比例合成（经验 = 精力×3.2），收益标为缺价
         const node = synthGatherNode(pt.name, pt.energy, pt.level || 1, skillId);
         return { r: node, e: gatherEcon(node) };
-      }).filter(function (c) { return c.e.exp > 0 && c.e.energy > 0; }) : null;
+      }).filter(function (c) { return c.e.exp > 0 && c.e.energy > 0 && !gatherRecipeExcluded(c.r, exclusions); }) : null;
       const eligible = planPool || usable;
       const priced = strategy === 'gold' ? eligible.filter(function (c) { return !c.e.missing; }) : eligible;
       // 采集缺价时仍提供刷点和次数，收益留空。
@@ -359,7 +387,7 @@ function createBreakthrough(BT, catalog, getState) {
     return (r.o || []).slice(0, limit || 2).map(function (o) { return itemOf(o[0]).n + '×' + (o[1] === o[2] ? o[1] : o[1] + '~' + o[2]) + (chanceOf(o[3]) < 1 ? '（' + Math.round(chanceOf(o[3]) * 100) + '%）' : ''); }).join(' + ');
   }
   function matsText(r, limit) { return r ? (r.m || []).slice(0, limit || 3).map(function (m) { return itemOf(m[0]).n + '×' + m[1]; }).join(' · ') : ''; }
-  return { META: META, CAP: CAP, GATE_LEVELS: GATE_LEVELS, SKILL_IDS: SKILL_IDS, MODES: MODES, analyze: analyze, summary: summary, expToNext: expToNext, experienceRows: experienceRows, itemOf: itemOf, priceOfIndex: priceOfIndex, gatherOutputs: gatherOutputs, itemsText: itemsText, matsText: matsText, formatRange: function (from, to) { return from + '→' + to + ' 级'; } };
+  return { META: META, CAP: CAP, GATE_LEVELS: GATE_LEVELS, SKILL_IDS: SKILL_IDS, MODES: MODES, analyze: analyze, summary: summary, expToNext: expToNext, experienceRows: experienceRows, itemOf: itemOf, catalogItemOfIndex: catalogItemOfIndex, priceOfIndex: priceOfIndex, gatherOutputs: gatherOutputs, itemsText: itemsText, matsText: matsText, formatRange: function (from, to) { return from + '→' + to + ' 级'; } };
 }
 if (typeof module !== 'undefined' && module.exports) module.exports = createBreakthrough;
 else window.createJX3Breakthrough = createBreakthrough;

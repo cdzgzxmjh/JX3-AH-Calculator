@@ -9,7 +9,7 @@
 
    留空时回退到同源 price-history/、price-trends/。
    ========================================================================= */
-window.JX3_HISTORY_BASE = '';
+window.JX3_HISTORY_BASE = 'http://182.92.97.162:18080/';
 
 (function () {
   'use strict';

@@ -25,9 +25,9 @@ const C = sb.window.JX3Core;
 C.Store.init();
 const SID = 's_jiutian';
 
-// 1. 默认固定价：40 种金币商店材料，全部锁定且等于 access-data 的 p
+// 1. 默认固定价：70 种金币商店材料，全部锁定且等于 access-data 的 p
 const fixed = C.Store.state.fixedPrices;
-assert.equal(Object.keys(fixed).length, 40, '默认固定价应为 40 种');
+assert.equal(Object.keys(fixed).length, 70, '默认固定价应为 70 种');
 Object.keys(fixed).forEach((id) => {
   const a = A.items[id];
   assert.ok(a && a.lock === 1, id + ' 应在 access-data 中标记 lock');
@@ -74,9 +74,9 @@ assert.equal(normalized.fixedPrices.bairanxian.v, 3, 'normalize 应恢复系统�
 assert.equal(normalized.fixedPrices.bairanxian.locked, true);
 assert.equal(normalized.prices[SID].bairanxian, undefined, 'normalize 应删除锁定价的手动价');
 
-// 6. 恢复默认：仍是 40 项系统价
+// 6. 恢复默认：仍是 70 项系统价
 C.Store.resetFixedPrices();
-assert.equal(Object.keys(C.Store.state.fixedPrices).length, 40, '恢复默认后应回到 40 种');
+assert.equal(Object.keys(C.Store.state.fixedPrices).length, 70, '恢复默认后应回到 70 种');
 assert.equal(C.Store.fixedPrice('m_m_5_10176').locked, true);
 assert.equal(C.Store.fixedPrice('m_m_5_89170').v, 20, '熟矾系统价应为 20');
 
@@ -101,4 +101,4 @@ const shop = C.Calc.shopPrice('bairanxian');
 assert.equal(shop.value, 3);
 assert.equal(shop.locked, true);
 
-console.log('PASS: system shop prices locked (40), all mutations rejected, normalize enforces, import skips');
+console.log('PASS: system shop prices locked (70), all mutations rejected, normalize enforces, import skips');

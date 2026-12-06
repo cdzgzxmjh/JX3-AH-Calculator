@@ -4,7 +4,7 @@
  *   node scripts/test-vendor-pricing.cjs
  *
  * 覆盖：
- * 1. 配方中的商店可购材料清单（金币 40 / 代币 12）；
+ * 1. 配方中的商店可购材料清单（金币 70 / 代币 12）；
  * 2. 金币商店材料使用冻结的系统价，代币商店不套用金币价；
  * 3. 系统价拒绝手动修改；非锁定材料仍可手动校准；
  * 4. 落地校验（profit.js）采购链把系统价标记为「固定」。
@@ -49,8 +49,8 @@ for (const recipe of D.recipes || []) {
 const vendorList = [...vendorMaterials.values()].sort((a, b) => b.recipes.size - a.recipes.size);
 const goldVendor = vendorList.filter((v) => (A.items[v.id].c || 'gold') !== 'token');
 const tokenVendor = vendorList.filter((v) => A.items[v.id].c === 'token');
-assert.equal(vendorList.length, 52, '配方中应有 52 个商店可购材料，实际 ' + vendorList.length);
-assert.equal(goldVendor.length, 40, '其中金币商店材料应为 40 个，实际 ' + goldVendor.length);
+assert.equal(vendorList.length, 82, '配方中应有 82 个商店可购材料，实际 ' + vendorList.length);
+assert.equal(goldVendor.length, 70, '其中金币商店材料应为 70 个，实际 ' + goldVendor.length);
 assert.equal(tokenVendor.length, 12, '其中代币商店材料应为 12 个，实际 ' + tokenVendor.length);
 assert.ok(vendorList.some((v) => v.name === '百染线' && v.recipes.size === 34), '百染线应出现在 34 条配方中');
 assert.ok(vendorList.some((v) => v.name === '炼火石'), '炼火石应为商店可购');
@@ -122,4 +122,4 @@ assert.ok(fixedChain.some((row) => row.itemId === 'm_m_5_31995'), '药罐应按�
 assert.ok(!fixedChain.some((row) => row.itemId === 'm_m_5_30835'), '五味子为代币商店，不应标成固定价');
 assert.equal(ev.path, '购买可落地', '全部材料固定/行情可买时应为购买可落地');
 
-console.log('PASS: vendor materials', vendorList.length, '| system fixed 40 | token 12 | profit chain');
+console.log('PASS: vendor materials', vendorList.length, '| system fixed 70 | token 12 | profit chain');

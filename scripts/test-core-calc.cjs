@@ -181,4 +181,32 @@ const SID = C.Store.state.serverId;
   assert.ok(furniture.materials.some(function (m) { return m.item === 'm_m_5_45721'; }), '拼布自选包材料');
 }
 
+// 10. 手动校准价 2 小时过期；过期后回退采集价，normalize 会清理。
+{
+  const it = D.items.find(function (i) { return i.id === 'dimai'; });
+  assert.ok(it, '地脉玄元存在');
+  C.Store.setPrice(SID, it.id, 123.45);
+  assert.equal(C.Store.price(SID, it.id).user, true, '刚设置的手动价有效');
+  C.Store.state.prices[SID][it.id].t = Date.now() - 2 * 60 * 60 * 1000 - 1;
+  assert.equal(C.Store.price(SID, it.id).user, false, '超过 2 小时的手动价失效');
+  const normalized = C.Store.normalize(JSON.parse(JSON.stringify(C.Store.state)));
+  assert.equal(normalized.prices[SID] && normalized.prices[SID][it.id], undefined, 'normalize 应清理过期手动价');
+}
+
+// 11. 恢复物价：清空所有手动修订（含五行石和突破排除项），固定价保留。
+{
+  const beforeFixed = Object.keys(C.Store.state.fixedPrices || {}).length;
+  C.Store.setPrice(SID, 'dimai', 1.23);
+  C.Store.state.stonePrices = C.Store.state.stonePrices || {};
+  C.Store.state.stonePrices[SID] = { 6: { v: 1, t: Date.now() } };
+  C.Store.state.breakthroughExcluded = ['5_10001', '5_10002'];
+  const cleared = C.Store.clearAllManualPrices();
+  assert.ok(cleared.manual >= 2, '恢复物价应清理手动物品价和五行石价');
+  assert.equal(cleared.excluded, 2, '恢复物价应恢复突破排除项');
+  assert.equal(Object.keys(C.Store.state.prices || {}).length, 0, '所有区服手动物品价已清空');
+  assert.equal(Object.keys(C.Store.state.stonePrices || {}).length, 0, '所有区服手动五行石价已清空');
+  assert.equal((C.Store.state.breakthroughExcluded || []).length, 0, '突破排除项已清空');
+  assert.equal(Object.keys(C.Store.state.fixedPrices || {}).length, beforeFixed, '固定价不受影响');
+}
+
 console.log('PASS: core range qty, chance, fixed prices, stats');

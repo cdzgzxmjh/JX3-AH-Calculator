@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import {
   DATA, seedState, normalize, priceOf, rowsOf, statsOf, simulate,
   median, avg, filterRows, sortRows, serverSpreads, findServer, findRecipe, findItem,
-  isSystemLocked, clone
+  isSystemLocked, purgeExpiredPrices, clone
 } from './shared/engine';
 import { num, round } from './shared/format';
 import { isDefaultStoneRecipe, sanitizeStoneRecipe } from './shared/stones';
@@ -26,6 +26,16 @@ function read() {
 }
 
 let state = read();
+
+// 手动校准价 2 小时过期；常驻页面每分钟清理一次并通知订阅者。
+if (typeof setInterval === 'function') {
+  setInterval(function () {
+    if (purgeExpiredPrices(state)) {
+      persist();
+      emit();
+    }
+  }, 60000);
+}
 
 function persist() {
   try {

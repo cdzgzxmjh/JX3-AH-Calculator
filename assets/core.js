@@ -13,6 +13,27 @@
   function seedTimestamp() {
     return Date.parse(DATA.meta && DATA.meta.priceUpdatedAt) || SEED_TS;
   }
+  // 手动校准价只保留 2 小时；过期后按采集行情/固定价重新计算。
+  const MANUAL_TTL_MS = 2 * 60 * 60 * 1000;
+  function manualFresh(raw, now) {
+    if (!raw || !Number.isFinite(Number(raw.v))) return false;
+    const t = Number(raw.t);
+    return Number.isFinite(t) && t > 0 && (now - t) <= MANUAL_TTL_MS;
+  }
+  function purgeExpiredManualPrices(state, now) {
+    const prices = state && state.prices;
+    if (!prices || typeof prices !== 'object') return 0;
+    let changed = 0;
+    Object.keys(prices).forEach(function (sid) {
+      const bucket = prices[sid];
+      if (!bucket || typeof bucket !== 'object') return;
+      Object.keys(bucket).forEach(function (iid) {
+        if (!manualFresh(bucket[iid], now)) { delete bucket[iid]; changed++; }
+      });
+      if (!Object.keys(bucket).length) delete prices[sid];
+    });
+    return changed;
+  }
 
   /* ------------------------------------------------------------------ */
   /* 工具                                                               */
@@ -191,6 +212,7 @@
       recipes: U.clone(DATA.recipes),
       prices: {},
       fixedPrices: defaultFixedPrices(),
+      breakthroughExcluded: [],
       settings: {
         energyBudget: 3000,
         gatherEnergy: 40,
@@ -253,7 +275,12 @@
       }
       state.seq = Object.assign({}, base.seq, saved.seq || {});
       state.prices = saved.prices && typeof saved.prices === 'object' ? saved.prices : {};
+      // 载入时顺手清掉超过 2 小时的手动校准价。
+      purgeExpiredManualPrices(state, Date.now());
       state.activity = Array.isArray(saved.activity) ? saved.activity.slice(0, 20) : [];
+      state.breakthroughExcluded = Array.isArray(saved.breakthroughExcluded)
+        ? saved.breakthroughExcluded.filter(function (k) { return typeof k === 'string' && k; })
+        : [];
       if (!Array.isArray(state.servers) || !state.servers.length) state.servers = U.clone(DATA.servers);
       if (!serverOfIn(state.servers, state.serverId)) state.serverId = state.servers[0].id;
 
@@ -345,6 +372,12 @@
       } catch (err) {
         this.storageOk = false;
       }
+    },
+
+    purgeExpiredPrices: function () {
+      const changed = purgeExpiredManualPrices(this.state, Date.now());
+      if (changed) this.save();
+      return changed;
     },
 
     log: function (text) {
@@ -479,9 +512,9 @@
       const item = itemOf(itemId);
       const bucket = this.state.prices[serverId] || {};
       const stored = bucket[itemId];
-      if (stored && Number.isFinite(Number(stored.v))) {
+      if (manualFresh(stored, Date.now())) {
         return {
-          v: Number(stored.v), t: stored.t || seedTimestamp(), user: true,
+          v: Number(stored.v), t: Number(stored.t), user: true,
           seed: false, missing: false
         };
       }
@@ -631,6 +664,39 @@
       delete this.state.prices[serverId];
       this.log('清空本服价格 · ' + (serverOf(serverId) ? serverOf(serverId).name : serverId));
       this.save();
+    },
+
+    setBreakthroughExcluded: function (key, on) {
+      if (!key) return false;
+      const list = Array.isArray(this.state.breakthroughExcluded) ? this.state.breakthroughExcluded.slice() : [];
+      const idx = list.indexOf(key);
+      if (on && idx < 0) list.push(key);
+      if (!on && idx >= 0) list.splice(idx, 1);
+      this.state.breakthroughExcluded = list;
+      this.save();
+      return true;
+    },
+
+    isBreakthroughExcluded: function (key) {
+      return Array.isArray(this.state.breakthroughExcluded) && this.state.breakthroughExcluded.indexOf(key) >= 0;
+    },
+
+    clearAllManualPrices: function () {
+      const state = this.state;
+      let n = 0;
+      Object.keys(state.prices || {}).forEach(function (sid) {
+        n += Object.keys(state.prices[sid] || {}).length;
+      });
+      Object.keys(state.stonePrices || {}).forEach(function (sid) {
+        n += Object.keys(state.stonePrices[sid] || {}).length;
+      });
+      state.prices = {};
+      state.stonePrices = {};
+      const excluded = Array.isArray(state.breakthroughExcluded) ? state.breakthroughExcluded.length : 0;
+      state.breakthroughExcluded = [];
+      this.log('恢复所有手动修订物价 · ' + n + ' 项' + (excluded ? '，恢复排除产品 ' + excluded + ' 项' : ''));
+      this.save();
+      return { manual: n, excluded: excluded };
     },
 
     resetAll: function () {

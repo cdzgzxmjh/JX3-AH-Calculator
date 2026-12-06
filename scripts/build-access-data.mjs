@@ -117,7 +117,8 @@ if (fs.existsSync(miniFile)) {
   } catch (e) { /* 首次生成时没有旧文件 */ }
   const miniItems = {};
   for (const it of miniData.items || []) {
-    if (items[it.id] && (!miniKeys || miniKeys.has(it.id))) miniItems[it.id] = items[it.id];
+    // 新冻结的系统商店价物品即使不在旧子集里也要补进来，否则小工具漏锁。
+    if (items[it.id] && (!miniKeys || miniKeys.has(it.id) || items[it.id].lock)) miniItems[it.id] = items[it.id];
   }
   const miniOut = { meta: out.meta, items: miniItems };
   fs.writeFileSync(miniOutFile,

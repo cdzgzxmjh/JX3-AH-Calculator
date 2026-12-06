@@ -1,14 +1,19 @@
 {
   "channel": "minitool",
-  "version": "2026-12-06.1",
+  "version": "2026-12-06.2",
   "date": "2026-12-06",
-  "title": "物价历史迁移到独立 history_tool 服务",
+  "title": "手动校准价改为 2 小时有效",
   "notes": [
-    "历史/走势采集从主项目迁移到独立 Java 服务 history_tool，保留 31 天、查询最近 30 天",
-    "主站通过 assets/history-config.js 或 ?history=http://IP:PORT/ 对接，走势范围恢复近 30 日",
-    "主项目不再写 data/price-history、data/price-trends；离线小工具构建可选从服务拉取最近 7 天"
+    "行情/固定物价/突破页直接改的普通价格只保留 2 小时",
+    "超过 2 小时自动失效，回退到采集行情/商店价/系统固定价",
+    "本地固定价不受影响；突破页材料/产物也可直接改价"
   ],
   "history": [
+    {
+      "version": "2026-12-06.2",
+      "date": "2026-12-06",
+      "title": "手动校准价改为 2 小时有效"
+    },
     {
       "version": "2026-12-06.1",
       "date": "2026-12-06",

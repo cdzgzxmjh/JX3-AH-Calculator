@@ -1575,6 +1575,28 @@ html.no-color-mix .bt-band { background: rgba(59, 130, 246, 0.1); border-color: 
 .bt-line .s { display: block; font-size: 10.5px; line-height: 15px; color: var(--muted-2); }
 .bt-line .v { flex: 0 0 auto; font-size: 12px; font-variant-numeric: tabular-nums; color: var(--text); }
 .bt-line .v.warn { color: var(--warning); }
+.bt-price-line { flex-wrap: wrap; }
+.bt-price-line .bt-line-main { flex: 1 1 auto; }
+.bt-price-cell { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+.bt-price-input { width: 92px; }
+.bt-price-sub { font-size: 9.5px; line-height: 13px; color: var(--muted-2); white-space: nowrap; }
+.bt-price-static { color: var(--muted-2); white-space: nowrap; }
+.bt-exclude {
+  flex: 0 0 auto; height: 24px; margin-left: 6px; padding: 0 7px;
+  border: 1px solid color-mix(in srgb, var(--warning) 35%, var(--border));
+  border-radius: 5px; background: var(--card); color: var(--warning);
+  font-size: 10.5px; cursor: pointer;
+}
+.bt-exclude:hover { border-color: var(--warning); }
+.bt-exclude.on { color: var(--positive); border-color: color-mix(in srgb, var(--positive) 35%, var(--border)); }
+.bt-price-line.is-excluded .n, .bt-price-line.is-excluded .v { opacity: .55; }
+.bt-excluded-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.bt-excluded-chip {
+  height: 24px; padding: 0 8px; border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--warning) 35%, var(--border));
+  background: color-mix(in srgb, var(--warning) 8%, var(--card));
+  color: var(--warning); font-size: 11px; cursor: pointer;
+}
 .bt-foot { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border-soft); font-size: 10.5px; color: var(--muted); }
 
 .bt-gate { margin: 8px 0; border: 1px solid color-mix(in srgb, var(--warning) 30%, transparent); border-radius: 6px; background: color-mix(in srgb, var(--warning) 6%, transparent); }

@@ -1564,6 +1564,7 @@
     { key: 'effort', label: '省心' }
   ];
   const BT_STRAT_LABEL = { gold: '金币优先', energy: '精力优先', effort: '省心' };
+  const btOpen = Object.create(null);
 
   function bt() { return window.JX3BT; }
 
@@ -1591,6 +1592,47 @@
       '<span class="v ' + (tone || '') + '">' + value + '</span></div>';
   }
 
+  const BT_PRICE_SRC_LABEL = {
+    fixed: '固定',
+    manual: '手动',
+    'catalog-jx3box': '行情',
+    'breakthrough-jx3box': '快照',
+    missing: '缺价'
+  };
+
+  function btPriceEditor(itemId, value, name) {
+    // catalogItemOfIndex 返回目录物品对象；这里统一取 id，避免 data-bt-price="[object Object]"。
+    const id = itemId && typeof itemId === 'object' ? itemId.id : itemId;
+    if (!id) {
+      return '<span class="bt-price-static">' + (value == null ? '—' : U.fmt(value, 2)) + ' 金</span>';
+    }
+    if (Store.isLocked(id)) {
+      return '<span class="price-readonly is-locked sm" title="系统固定价，不可修改">' +
+        (value == null ? '—' : U.fmt(value, 2)) + '<span class="price-lock">' + icon('lock') + '</span></span>';
+    }
+    const val = value == null ? '' : (Number.isInteger(Number(value)) ? String(value) : Number(value).toFixed(2));
+    return '<input class="price-input sm bt-price-input" type="number" min="0" step="0.01" inputmode="decimal"' +
+      ' value="' + U.esc(val) + '" placeholder="未定价"' +
+      ' data-bt-price="' + U.esc(id) + '"' +
+      ' aria-label="' + U.esc('调整 ' + name + ' 单价（金）') + '">';
+  }
+
+  function btPriceLine(name, meta, itemId, value, src, subtotal, opts) {
+    const labels = [];
+    if (meta) labels.push(meta);
+    if (src && BT_PRICE_SRC_LABEL[src]) labels.push(BT_PRICE_SRC_LABEL[src]);
+    const excluded = !!(opts && opts.excluded);
+    const exclude = opts && opts.excludeKey
+      ? '<button class="bt-exclude' + (excluded ? ' on' : '') + '" type="button" data-bt-exclude="' + U.esc(opts.excludeKey) + '" data-bt-name="' + U.esc(name) + '" title="' + (excluded ? '恢复该产品参与突破计算' : '排除该产品，其配方不参与突破计算') + '">' + (excluded ? '恢复' : '排除') + '</button>'
+      : '';
+    return '<div class="bt-line bt-price-line' + (excluded ? ' is-excluded' : '') + '">' +
+      '<span class="bt-line-main"><span class="n">' + U.esc(name) + '</span>' +
+      (labels.length ? '<span class="s">' + U.esc(labels.join(' · ')) + '</span>' : '') + '</span>' +
+      '<span class="v bt-price-cell">' + btPriceEditor(itemId, value, name) +
+      '<span class="bt-price-sub">' + (subtotal == null ? '缺价' : '小计 ' + U.fmt(subtotal, 0) + ' 金') + '</span></span>' +
+      exclude + '</div>';
+  }
+
   function btProfit(value, digits) {
     return '<span class="' + (value > 0 ? 'pos' : value < 0 ? 'neg' : '') + '">' + U.fmtSigned(value, digits == null ? 0 : digits) + '</span>';
   }
@@ -1599,36 +1641,43 @@
     const B = bt();
     const econ = row.econ;
     if (!econ) return '';
-    if (energyOnly) return '<div class="bt-detail">本段需要 ' + U.fmtInt(row.need) + ' 经验；每次 ' + U.fmtInt(row.exp) + ' 经验 / ' + U.fmtInt(row.energy) + ' 精力，共 ' + U.fmtInt(row.count) + ' 次、' + U.fmtInt(row.totalEnergy) + ' 精力。选择仅依据精力（省心策略依据次数），不按收益筛选。</div>';
     let body;
     if (row.recipe && row.recipe.kind === 'gather') {
       const outs = B.gatherOutputs(row.recipe);
-      body = '<div class="bt-cols"><div class="bt-col"><h4>采集产出（按掉率折算）</h4>' +
+      body = '<div class="bt-cols"><div class="bt-col"><h4>采集产出（按掉率折算，可改单价）</h4>' +
         outs.map(function (o) {
-          return btLine(o.name + ' ×' + o.qty + (o.chance < 0.999 ? '（' + Math.round(o.chance * 100) + '%）' : ''),
-            o.missing ? '缺价' : '单价 ' + U.fmt(o.unit, 2) + ' 金', U.fmt(o.sub, 0) + ' 金', o.missing ? 'warn' : '');
+          const key = o.key || o.id;
+          return btPriceLine(o.name,
+            '×' + o.qty + (o.chance < 0.999 ? '（' + Math.round(o.chance * 100) + '%）' : ''),
+            o.id, o.unit, o.src, o.sub, { excludeKey: key, excluded: Store.isBreakthroughExcluded(key) });
         }).join('') + '</div></div>';
     } else {
       body = '<div class="bt-cols">' +
-        '<div class="bt-col"><h4>材料</h4>' +
+        '<div class="bt-col"><h4>材料（可改单价）</h4>' +
         (econ.mats.length ? econ.mats.map(function (m) {
-          return btLine(B.itemOf(m.idx).n + ' ×' + U.fmtInt(m.qty),
-            m.missing ? '缺价' : '单价 ' + U.fmt(m.unit, 2) + ' 金', U.fmt(m.sub, 0) + ' 金', m.missing ? 'warn' : '');
+          return btPriceLine(B.itemOf(m.idx).n, '×' + U.fmtInt(m.qty),
+            B.catalogItemOfIndex(m.idx), m.unit, m.src, m.sub);
         }).join('') : '<p class="tiny dim">无（采集）</p>') + '</div>' +
-        '<div class="bt-col"><h4>产出</h4>' +
+        '<div class="bt-col"><h4>产出（可改单价）</h4>' +
         econ.outs.map(function (o) {
-          return btLine(B.itemOf(o.idx).n + ' ×' + U.fmt(o.qty, 2) + '（期望产量）',
-            o.missing ? '缺价' : '单价 ' + U.fmt(o.unit, 2) + ' 金', U.fmt(o.sub, 0) + ' 金', o.missing ? 'warn' : '');
+          const key = B.itemOf(o.idx).k;
+          return btPriceLine(B.itemOf(o.idx).n, '×' + U.fmt(o.qty, 2) + '（期望产量）',
+            B.catalogItemOfIndex(o.idx), o.unit, o.src, o.sub,
+            { excludeKey: key, excluded: Store.isBreakthroughExcluded(key) });
         }).join('') + '</div></div>';
     }
-    return '<div class="bt-detail">' + (row.band ? '<p class="tiny dim">本档范围 ' + U.fmt(row.band.min, 2) + '–' + U.fmt(row.band.max, 2) + ' 金/精力；算术均值 ' + U.fmt(row.band.mean, 2) + '，样本 ' + row.band.count + ' 个。选择本档完成本级时收益最高的配方。</p>' : '') + body + '<div class="bt-foot">本段 ' + U.fmtInt(row.count) + ' 次 · 精力 ' +
+    const lead = energyOnly
+      ? '<p class="tiny dim">本段需要 ' + U.fmtInt(row.need) + ' 经验；每次 ' + U.fmtInt(row.exp) + ' 经验 / ' + U.fmtInt(row.energy) + ' 精力，共 ' + U.fmtInt(row.count) + ' 次、' + U.fmtInt(row.totalEnergy) + ' 精力。选择仅依据精力（省心策略依据次数），不按收益筛选。</p>'
+      : (row.band ? '<p class="tiny dim">本档范围 ' + U.fmt(row.band.min, 2) + '–' + U.fmt(row.band.max, 2) + ' 金/精力；算术均值 ' + U.fmt(row.band.mean, 2) + '，样本 ' + row.band.count + ' 个。选择本档完成本级时收益最高的配方。</p>' : '');
+    return '<div class="bt-detail">' + lead + body + '<div class="bt-foot">本段 ' + U.fmtInt(row.count) + ' 次 · 精力 ' +
       U.fmtInt(row.totalEnergy) + ' · 材料 ' + U.fmt(row.matCost, 0) + ' 金 · 产出 ' + U.fmt(row.outValue, 0) + ' 金 · 收益 ' +
       btProfit(row.profit) + ' 金</div></div>';
   }
 
   function btLevelRow(row, isGather, energyOnly) {
     const B = bt();
-    return '<details class="bt-row">' +
+    const key = 'level:' + row.from + ':' + row.to;
+    return '<details class="bt-row" data-bt-key="' + key + '"' + (btOpen[key] ? ' open' : '') + '>' +
       '<summary class="bt-row-head">' +
         '<span class="bt-band">' + B.formatRange(row.from, row.to) + '</span>' +
         '<span class="bt-main"><b class="nm">' + U.esc(row.name) + '</b>' +
@@ -1649,7 +1698,8 @@
 
   function btGateRow(gate) {
     const B = bt();
-    return '<details class="bt-gate">' +
+    const key = 'gate:' + gate.level;
+    return '<details class="bt-gate" data-bt-key="' + key + '"' + (btOpen[key] ? ' open' : '') + '>' +
       '<summary class="bt-gate-head"><span class="bt-gate-ic">' + gate.level + '</span>' +
         '<span class="bt-main"><b class="nm">' + (U.esc(gate.name) + ' · ' + gate.level + ' 级突破') + '</b>' +
           '<em class="ds">' + gate.items.length + ' 种材料 · 合计 ' + U.fmt(gate.cost, 0) + ' 金' + (gate.missing ? ' · 缺价：' + U.esc(gate.missingItems.map(function (i) { return i.name + '×' + i.qty; }).join('、')) : '') + '</em></span>' +
@@ -1657,7 +1707,8 @@
       '<div class="bt-detail"><div class="bt-cols"><div class="bt-col bt-col-wide">' +
         gate.items.map(function (it) {
           const sub = it.recipe ? '自制：' + it.recipe.n + '（需 ' + it.recipe.l + ' 级' + (B.matsText(it.recipe, 3) ? '，' + B.matsText(it.recipe, 3) : '') + '）' : '交易行 / 采集';
-          return btLine(it.name + ' ×' + U.fmtInt(it.qty), sub + (it.missing ? ' · 本服缺价' : ' · 单价 ' + U.fmt(it.unit, 2) + ' 金'), it.missing ? '缺价' : U.fmt(it.sub, 0) + ' 金', it.missing ? 'warn' : '');
+          return btPriceLine(it.name, '×' + U.fmtInt(it.qty) + ' · ' + sub,
+            B.catalogItemOfIndex(it.idx), it.unit, it.src, it.sub);
         }).join('') +
       '</div></div><div class="bt-foot">合计 ' + U.fmt(gate.cost, 0) + ' 金；全按交易行约 ' + U.fmt(gate.marketCost, 0) + ' 金。任务奖励材料不可提交。任务接口未列普通奖励，脚本奖励尚未核实，收益未计入奖励。</div></div></details>';
   }
@@ -1699,6 +1750,17 @@
       const st = sc.result.totals;
       return '<a class="bt-scenario' + (sc.mode.key === mode ? ' active' : '') + '" href="' + Route.href('/breakthrough', { skill: skillId, strategy: strategy, yield: sc.mode.key }) + '"' + (sc.mode.key === mode ? ' aria-current="true"' : '') + '><span class="tiny dim">合计收益 · ' + sc.mode.label + (sc.mode.key === mode ? ' · 当前路线' : ' · 查看路线') + '</span><strong class="' + (st.total > 0 ? 'pos' : st.total < 0 ? 'neg' : st.total == null ? 'bt-scenario-empty' : '') + '">' + (st.total == null ? '无法完整核算' : U.fmtSigned(st.total, 0) + '<small>金</small>') + '</strong><span class="tiny dim">逐级档均值（按精力加权） ' + U.fmt(st.bandMean, 2) + ' 金/精力</span><span class="tiny dim">突破材料 ' + U.fmt(st.gateCost, 0) + ' 金' + (st.total == null ? ' · 点击查看缺失项' : '') + '</span></a>';
     }).join('') + '</div><div class="card-foot">收益 = 税后产出价值 − 材料成本 − 突破材料；赚钱显示绿色 +，亏损显示红色 −。各档均值供参考，产量统一按区间中点乘产出概率；空档不跨档补位。经验部分推算，未计未核实奖励。价格：目录脚本快照优先，突破脚本快照补充；全局手动价格不参与本模块。材料成本口径：' + (settings().basis === 'min' ? '市场与自制成本取低（不计中间产物精力）；任务材料缺市价仍提示缺价' : '市场价') + '。</div></section></div>';
+    const excludedKeys = Store.state.breakthroughExcluded || [];
+    if (excludedKeys.length) {
+      const chips = excludedKeys.map(function (key) {
+        const it = DATA.items.find(function (i) { return i.gameKey === key || i.id === key; });
+        const name = it ? it.name : key;
+        return '<button class="bt-excluded-chip" type="button" data-bt-exclude="' + U.esc(key) + '" data-bt-name="' + U.esc(name) + '" title="恢复「' + U.esc(name) + '」参与突破计算">' + U.esc(name) + ' ×</button>';
+      }).join('');
+      html += '<div class="section-gap bt-excluded-bar"><span class="tiny dim">已排除产品（其配方不参与路线计算）：</span>' + chips + '</div>';
+    }
+
+
     if (!r.enough) html += '<div class="section-gap">' + notice('无法完整核算：' + (t.missingLevels ? t.missingLevels + ' 个等级缺少可用配方，或所选收益比档无样本。' : '') + r.gates.filter(function (g) { return g.missing; }).map(function (g) { return g.level + ' 级任务缺价：' + g.missingItems.map(function (i) { return i.name + '×' + i.qty; }).join('、'); }).join('；') + ' 缺失费用不按 0 计算，总收益暂不提供。', 'warn') + '</div>';
     html += '<div class="grid section-gap"><section class="card col-12"><details class="bt-experience"><summary class="card-head"><div class="card-head-main"><h2 class="card-title">' + U.esc(r.meta.name) + ' · 逐级所需经验</h2><p class="card-sub">5 点观测校准 · 展开查看 49 级门槛；其余等级为插值或外推。</p></div><span class="badge badge-outline">5 点校准</span></summary><div class="table-wrap bt-exp-table"><table class="data compact"><thead><tr><th>升级</th><th class="num">所需经验</th><th class="num">累计经验（模拟）</th><th>来源</th></tr></thead><tbody>' + r.experience.map(function (xp) { return '<tr><td>' + xp.from + '→' + xp.to + '</td><td class="num">' + U.fmtInt(xp.need) + '</td><td class="num">' + U.fmtInt(xp.cumulative) + '</td><td><span class="badge ' + (xp.source === 'observed' ? 'badge-positive' : xp.source === 'extrapolated' ? 'badge-warning' : 'badge-outline') + '">' + ({ observed: '用户观测', interpolated: '插值', extrapolated: '外推' }[xp.source] || '估算') + '</span></td></tr>'; }).join('') + '</tbody></table></div><div class="card-foot">1→2=250，3→4=510，8→9=1150，11→12=1370，30→31=1650。点间分段线性插值；31 级起按末段趋势外推，推算值取整到 10。暂按八技艺共用门槛模拟，尚未核实技艺间差异。</div></details></section></div>';
 
@@ -1720,7 +1782,7 @@
     html += '<div class="grid section-gap"><section class="card col-12"><div class="card-head"><h2 class="card-title">两阶段' + (strategy === 'gold' ? '收益' : '精力') + '</h2></div><div class="table-wrap"><table class="data compact"><thead><tr><th>阶段</th><th class="num">经验</th><th class="num">精力</th><th class="num">次数</th>' + (strategy === 'gold' ? '<th class="num">升级收益</th><th class="num">突破材料</th><th class="num">合计收益</th>' : '') + '</tr></thead><tbody>' + r.phases.map(function (ph) { return '<tr><td>' + ph.from + '→' + ph.to + '</td><td class="num">' + U.fmtInt(ph.exp) + '</td><td class="num">' + U.fmtInt(ph.energy) + '</td><td class="num">' + U.fmtInt(ph.crafts) + '</td>' + (strategy === 'gold' ? '<td class="num">' + btProfit(ph.profit) + '</td><td class="num">' + U.fmt(ph.gateCost, 0) + '</td><td class="num">' + btProfit(ph.total) + '</td>' : '') + '</tr>'; }).join('') + '</tbody></table></div><div class="card-foot">1→30 含 30 级晋秩；30→50 含 35/40/45 晋秩。50 级无独立任务。' + (strategy === 'gold' ? '金币路线在所选档位内最省，不代表其他档位也同样省。' : '本路线只以精力为目标，材料报价不参与配方筛选。') + '</div></section></div>';
 
     html += '<div class="grid section-gap"><section class="card col-12"><div class="card-head"><div class="card-head-main">' +
-      '<h2 class="card-title">' + U.esc(r.meta.name) + ' · 最优升级路线</h2><p class="card-sub">' + BT_STRAT_LABEL[strategy] + ' · 单一路线 · 点击任一段展开材料与产出明细</p></div>' +
+      '<h2 class="card-title">' + U.esc(r.meta.name) + ' · 最优升级路线</h2><p class="card-sub">' + BT_STRAT_LABEL[strategy] + ' · 单一路线 · 展开材料/产物可直接改单价</p></div>' +
       '<div class="card-tools"><span class="badge badge-outline">' + r.routes.length + ' 段</span></div></div>' +
       '<div class="card-body tight">' +
       (r.routes.length ? r.routes.map(function (row) {
@@ -5135,6 +5197,17 @@
   }
 
   function onClick(e) {
+    const excludeEl = e.target.closest('[data-bt-exclude]');
+    if (excludeEl) {
+      e.preventDefault();
+      const key = excludeEl.getAttribute('data-bt-exclude');
+      const name = excludeEl.getAttribute('data-bt-name') || key;
+      const on = !Store.isBreakthroughExcluded(key);
+      Store.setBreakthroughExcluded(key, on);
+      refreshAll();
+      toast(on ? '已排除「' + name + '」，其配方不参与突破计算' : '已恢复「' + name + '」');
+      return;
+    }
     const actionEl = e.target.closest('[data-action]');
     if (actionEl) {
       e.preventDefault();
@@ -5301,6 +5374,28 @@
       } else {
         Stone.setChance(rid, level, pct / 100);
         toast('已更新爆率');
+      }
+      setTimeout(refreshAll, 0);
+      return;
+    }
+    if (t.matches('[data-bt-price]')) {
+      const itemId = t.getAttribute('data-bt-price');
+      const val = t.value.trim();
+      if (Store.isLocked(itemId)) { toast('系统商店价不可修改', 'error'); setTimeout(refreshAll, 0); return; }
+      const fixed = Store.fixedPrice(itemId);
+      let ok;
+      if (val === '') {
+        if (fixed) Store.removeFixedPrice(itemId);
+        else Store.clearPrice(Store.state.serverId, itemId);
+        ok = true;
+      } else {
+        ok = Store.setPrice(Store.state.serverId, itemId, val);
+      }
+      if (!ok) {
+        toast(fixed ? '固定价必须是大于 0 的数字' : '价格必须是非负数字', 'error');
+      } else {
+        const it = item(itemId);
+        toast(val === '' ? '已恢复「' + (it ? it.name : itemId) + '」行情价' : '已更新「' + (it ? it.name : itemId) + '」价格');
       }
       setTimeout(refreshAll, 0);
       return;
@@ -5654,6 +5749,17 @@
     document.addEventListener('click', onClick);
     document.addEventListener('change', onChange);
     document.addEventListener('input', onInput);
+    document.addEventListener('toggle', function (e) {
+      const el = e.target;
+      if (!el || !el.getAttribute || !el.getAttribute('data-bt-key')) return;
+      const key = el.getAttribute('data-bt-key');
+      if (el.open) btOpen[key] = 1;
+      else delete btOpen[key];
+    }, true);
+    // 手动校准价 2 小时过期；每分钟清理一次并刷新界面。
+    setInterval(function () {
+      if (Store.purgeExpiredPrices()) refreshAll();
+    }, 60000);
     document.addEventListener('compositionstart', onCompositionStart);
     document.addEventListener('compositionend', onCompositionEnd);
     document.addEventListener('scroll', function (e) {

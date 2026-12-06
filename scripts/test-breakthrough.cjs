@@ -27,6 +27,7 @@ function fixture() {
 {
   const { model } = fixture();
   assert.equal(model.priceOfIndex(0).v, 5, 'script quote is used when the user has not set a price');
+  assert.equal(model.catalogItemOfIndex(0).id, named[0].id, 'breakthrough item maps back to the editable catalog item');
   // 金币最优不再分三档：任一 mode 都在全部可用配方里取净花费最少的路线
   const gold = model.analyze('duanzao', 'gold', 'mid');
   const goldLow = model.analyze('duanzao', 'gold', 'low');
@@ -47,6 +48,15 @@ function fixture() {
     assert.equal(mid.routes[idx - 1].to, level);
     assert.equal(mid.routes[idx + 1].from, level);
   }
+}
+{
+  // 排除有价无市产品后，生产它的配方不再参与路线计算。
+  const { cat, bt } = fixture();
+  const state = { serverId: 'test', settings: { basis: 'market', taxRate: .05 }, prices: {}, breakthroughExcluded: [mapping[named[1].name]] };
+  const model = createModel(bt, cat, () => state);
+  const gold = model.analyze('duanzao', 'gold', 'mid');
+  assert.equal(gold.levels[0].recipe, null, '被排除产品对应的配方应被过滤');
+  assert.ok(gold.totals.missingLevels > 0, '排除全部可用配方后应标记缺少路线');
 }
 {
   // 不再有收益比档位：只要还有一个有报价的配方，金币最优就能选出路线
@@ -102,10 +112,19 @@ function fixture() {
     // 自制材料的配方挂在别的技艺下，只用来验证「取最低」口径
     { i: 2, s: 'shennong', n: '自制材料', l: 1, x: 1, e: 10, m: [[2, 1]], o: [[0, 1, 1, 1]] }
   ], gates: { duanzao: [] }, prices: { test: [] } };
-  const state = { serverId: 'test', settings: { basis: 'market', taxRate: .05 }, prices: { test: { [named[0].id]: 9 } } };
+  const state = { serverId: 'test', settings: { basis: 'market', taxRate: .05 }, prices: { test: { [named[0].id]: { v: 9, t: Date.now() } } } };
   const manual = createModel(bt, cat, () => state);
   assert.equal(manual.priceOfIndex(0).v, 9, 'manual price overrides the script quote');
   assert.equal(manual.priceOfIndex(0).src, 'manual');
+  state.prices.test[named[0].id] = { v: 0, t: Date.now() };
+  const zero = createModel(bt, cat, () => state);
+  assert.equal(zero.priceOfIndex(0).v, 0, 'manual price 0 must be honored, not fall back to quote');
+  assert.equal(zero.priceOfIndex(0).src, 'manual');
+  state.prices.test[named[0].id] = { v: 9, t: Date.now() };
+  const staleState = { serverId: 'test', settings: { basis: 'market', taxRate: .05 }, prices: { test: { [named[0].id]: { v: 9, t: Date.now() - 2 * 60 * 60 * 1000 - 1 } } } };
+  const stale = createModel(bt, cat, () => staleState);
+  assert.equal(stale.priceOfIndex(0).v, 5, 'manual price older than 2h must expire and fall back to quote');
+  assert.notEqual(stale.priceOfIndex(0).src, 'manual');
   assert.equal(manual.priceOfIndex(2).v, 7, 'items without a user price keep the script quote');
   state.fixedPrices = { [named[0].id]: { v: 20, source: '手动' } };
   const fixed = createModel(bt, cat, () => state);

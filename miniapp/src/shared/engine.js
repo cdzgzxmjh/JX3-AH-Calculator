@@ -11,6 +11,30 @@ const CANON = {};
 (DATA.items || []).forEach(function (i) { CANON[i.id] = i; });
 export const SEED_TS = Date.parse(catalog.meta && catalog.meta.priceUpdatedAt) || Date.parse('2026-11-18T09:00:00+08:00');
 export const SCHEMA = 4;
+// 手动校准价只保留 2 小时；过期后按采集行情/固定价重新计算。
+const MANUAL_TTL_MS = 2 * 60 * 60 * 1000;
+function manualFresh(raw, now) {
+  if (!raw || !Number.isFinite(Number(raw.v))) return false;
+  const t = Number(raw.t);
+  return Number.isFinite(t) && t > 0 && (now - t) <= MANUAL_TTL_MS;
+}
+export function purgeExpiredPrices(state) {
+  return purgeExpiredManualPrices(state, Date.now());
+}
+function purgeExpiredManualPrices(state, now) {
+  const prices = state && state.prices;
+  if (!prices || typeof prices !== 'object') return 0;
+  let changed = 0;
+  Object.keys(prices).forEach(function (sid) {
+    const bucket = prices[sid];
+    if (!bucket || typeof bucket !== 'object') return;
+    Object.keys(bucket).forEach(function (iid) {
+      if (!manualFresh(bucket[iid], now)) { delete bucket[iid]; changed++; }
+    });
+    if (!Object.keys(bucket).length) delete prices[sid];
+  });
+  return changed;
+}
 
 // 系统商店价：JX3BOX /craft/price 核验后冻结，任何本地操作都不能修改。
 export const SYSTEM_PRICES = systemPrices;
@@ -100,6 +124,8 @@ export function normalize(saved) {
   }
   state.seq = Object.assign({}, base.seq, state.seq || {});
   state.prices = state.prices && typeof state.prices === 'object' ? state.prices : {};
+  // 载入时顺手清掉超过 2 小时的手动校准价。
+  purgeExpiredManualPrices(state, Date.now());
   state.marketPrices = state.marketPrices && typeof state.marketPrices === 'object' ? state.marketPrices : {};
   state.stoneMarketPrices = state.stoneMarketPrices && typeof state.stoneMarketPrices === 'object' ? state.stoneMarketPrices : {};
   state.marketMeta = state.marketMeta && typeof state.marketMeta === 'object' ? state.marketMeta : null;
@@ -199,8 +225,8 @@ export function priceOf(state, itemId, serverId) {
   const item = findItem(state, itemId);
   const bucket = state.prices[serverId] || {};
   const stored = bucket[itemId];
-  if (stored && Number.isFinite(Number(stored.v))) {
-    return { v: Number(stored.v), t: stored.t || SEED_TS, user: true, seed: false, missing: false };
+  if (manualFresh(stored, Date.now())) {
+    return { v: Number(stored.v), t: Number(stored.t), user: true, seed: false, missing: false };
   }
   const marketBucket = state.marketPrices && state.marketPrices[serverId];
   const market = marketBucket && marketBucket[itemId];
