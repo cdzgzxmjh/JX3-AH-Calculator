@@ -181,8 +181,21 @@
     if (!Number.isFinite(a) || !Number.isFinite(b)) return 0;
     return Math.round((b - a) / 86400000);
   }
+  // 本地预览没有 price-history / price-trends 静态目录，直接读生产 Pages。
+  // 生产 Pages 对静态 JSON 返回 Access-Control-Allow-Origin: *。
+  const REMOTE_DATA_BASE = 'https://cherishxie.github.io/JX3-AH-Calculator/';
+  function isLocalPreview() {
+    try {
+      if (window.__JX3_LOCAL_PREVIEW != null) return !!window.__JX3_LOCAL_PREVIEW;
+      return location.protocol === 'file:' ||
+        /^(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])$/.test(location.hostname);
+    } catch (err) { return false; }
+  }
   function baseUrl() {
-    try { return document.baseURI || location.href; } catch (err) { return 'https://localhost/'; }
+    try {
+      if (isLocalPreview()) return window.__JX3_REMOTE_BASE || REMOTE_DATA_BASE;
+      return document.baseURI || location.href;
+    } catch (err) { return 'https://localhost/'; }
   }
   function historyUrl(path) {
     return new URL('price-history/' + path, baseUrl()).href;

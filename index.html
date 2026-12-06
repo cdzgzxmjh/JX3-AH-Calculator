@@ -443,6 +443,8 @@ html.light .boot-loader__retry:hover { background: #f1f5f9; }
     // 不能走 jsDelivr 的远端分支，否则会看到旧版本页面。
     var isLocalPreview = location.protocol === 'file:' ||
       /^(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])$/.test(location.hostname);
+    window.__JX3_LOCAL_PREVIEW = isLocalPreview;
+    window.__JX3_REMOTE_BASE = 'https://cherishxie.github.io/JX3-AH-Calculator/';
     ['styles.css', 'pwa.css', 'install.css'].forEach(function (file) {
       var link = document.createElement('link');
       link.rel = 'stylesheet';

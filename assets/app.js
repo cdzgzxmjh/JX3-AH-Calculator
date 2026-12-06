@@ -182,6 +182,7 @@
   }
   function isLocalPreview() {
     try {
+      if (window.__JX3_LOCAL_PREVIEW != null) return !!window.__JX3_LOCAL_PREVIEW;
       return location.protocol === 'file:' ||
         /^(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])$/.test(location.hostname);
     } catch (err) { return false; }
@@ -263,7 +264,7 @@
   }
   // 本地预览也读取线上行情：价格机器人只更新 main，本地 data.js 只是工作区快照。
   // 生产 Pages 返回 Access-Control-Allow-Origin: *，可直接跨域读取。
-  var REMOTE_DATA_BASE = 'https://cherishxie.github.io/JX3-AH-Calculator/';
+  var REMOTE_DATA_BASE = window.__JX3_REMOTE_BASE || 'https://cherishxie.github.io/JX3-AH-Calculator/';
   function dataRoot(path) {
     // dev 预览与本地预览都读生产根：价格机器人只更新 main，dev 自己那份 data.js
     // 只在 dev 部署时重建，读自己的会一直停在构建时间。
