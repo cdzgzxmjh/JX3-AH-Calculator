@@ -232,7 +232,7 @@ node ../scripts/export-history-tool-config.mjs --port 18080   # 首次/目录变
 window.JX3_HISTORY_BASE = 'http://<服务器IP>:18080/';
 ```
 
-网页走势页通过该地址读取 `price-history/` 与 `price-trends/`；本地保留的 `data/price-history/`、`data/price-trends/` 仅作为开发回退。离线小工具在构建时可用 `JX3_HISTORY_BASE=http://IP:PORT ./scripts/build-minitool.sh` 从 history_tool 拉取最近 7 天历史。
+网页走势页通过该地址读取 `price-history/` 与 `price-trends/`；本地保留的 `data/price-history/`、`data/price-trends/` 仅作为开发回退，`scripts/price-history.mjs` 仍可查询这些旧文件但不再接收新数据。离线小工具在构建时可用 `JX3_HISTORY_BASE=http://IP:PORT ./scripts/build-minitool.sh` 从 history_tool 拉取最近 7 天历史。
 
 > 主站是 HTTPS 时，history_tool 也必须通过 HTTPS 反向代理暴露，否则浏览器会拦截混合内容；本地 `localhost` 或内网 HTTP 主站可直接使用 HTTP。
 
